@@ -1,0 +1,83 @@
+{
+ "plan": [
+  {
+   "step": 1,
+   "gw": "GW16",
+   "when": "Any time before the deadline",
+   "move": "Isak → Thiago",
+   "type": "Transfer",
+   "why": "Thiago has the best forward run (NEW H, IPS A, COV A, CRY H) and takes penalties. No price rush: FPL's predictor has Isak at -17% tonight after he already dropped on 14 Dec. Risk: Thiago is on 4 yellows."
+  },
+  {
+   "step": 2,
+   "gw": "GW16",
+   "when": "Wed evening, after Liverpool v Bournemouth",
+   "move": "Konsa → Hill",
+   "type": "Transfer",
+   "why": "Konsa lost his place to Saliba. Hill has the best defensive contribution numbers and Bournemouth play COV, TOT, CRY, AVL, BHA, IPS. Konsa already dropped on 15 Dec and isn't projected to fall again tonight. Fallback: Silva (£5.2m)."
+  },
+  {
+   "step": 3,
+   "gw": "GW16",
+   "when": "Sat morning, just before the deadline",
+   "move": "Triple Captain on Haaland (HUL at home)",
+   "type": "Chip",
+   "why": "Your last first-half chip, expires after GW19, and Hull at home is Haaland's best fixture before then. Vice-captain: Thiago or Wirtz."
+  },
+  {
+   "step": 4,
+   "gw": "GW16",
+   "when": "-",
+   "move": "Save the third free transfer",
+   "type": "Transfer",
+   "why": "Cover for Christmas injuries and suspensions; gives 2 free transfers for GW17."
+  },
+  {
+   "step": 5,
+   "gw": "GW17",
+   "when": "Before GW17 deadline",
+   "move": "Groß → Ødegaard",
+   "type": "Transfer",
+   "why": "Groß is on 4 yellows with FUL A and TOT A next; Ødegaard has CRY A, FUL A, IPS H. FPL projects Ødegaard to rise tomorrow night (to £6.7m), so this needs about £0.4m."
+  },
+  {
+   "step": 6,
+   "gw": "GW18-19",
+   "when": "As needed",
+   "move": "Keep transfers for injuries; option Hall → Silva",
+   "type": "Transfer",
+   "why": "Fixtures come every 3-4 days over Christmas; the yellow-card limit rises to 10 after GW19."
+  },
+  {
+   "step": 7,
+   "gw": "GW20",
+   "when": "If he is fit and starting",
+   "move": "Thiago → João Pedro",
+   "type": "Transfer",
+   "why": "Brentford go to Arsenal while Chelsea play CRY A, SUN H, LEE A, NFO H. Straight swap (£7.7m → £7.5m). Second-half chips unlock from GW20."
+  }
+ ],
+ "videos": [
+  {
+   "order": 1,
+   "video": "FPL GW16 Transfer Tips (Ødegaard IN?)",
+   "url": "https://youtu.be/HCWKcu1O1SY",
+   "when": "GW16 week",
+   "takeaways": "Buy Bournemouth/Leeds defenders (Muharemović first pick for Leeds, Elvedi £4.5m value); De Cuyper still a buy; Ødegaard good for the next four; sell Mbeumo; Barnes and Van Hecke sellable but not must-sells; Van Dijk don't buy."
+  },
+  {
+   "order": 2,
+   "video": "FPL GW16 Early Thoughts (Rogers AND Palmer IN?)",
+   "url": "https://youtu.be/TkmZGYHHmqo",
+   "when": "GW16 week",
+   "takeaways": "Don't chase Jackson's hat-trick; Thiago best forward fixtures but on 4 yellows; Calvert-Lewin over Evanilson for the next four; hold Isak, Palmer and Rogers; Silva best-value Bournemouth defender, Hill the safe one; Andy rolls his transfers and captains Haaland."
+  },
+  {
+   "order": 3,
+   "video": "FPL GW15 Final Thoughts (Van Dijk update, sell Konsa?)",
+   "url": "https://youtu.be/7VDx9SpfoZY",
+   "when": "Before GW15",
+   "takeaways": "Konsa a sell as Saliba returns; Saka and João Pedro not picks until their minutes are secure; Gibbs-White has better numbers than Palmer; Elvedi looks nailed."
+  }
+ ]
+}

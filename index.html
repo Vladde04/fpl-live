@@ -11,8 +11,11 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <script>window.claude = window.claude || { use: async () => null };</script>
-<script src="config.js"></script>
-<script src="live.js"></script>
+<script>
+// Load the settings and data code fresh on every open. GitHub Pages lets browsers keep files for 10 minutes,
+// so a plain <script src> could keep an old Worker address (PROXY) after config.js changes.
+window.FPL_READY = ['config.js', 'live.js'].reduce((p, f) => p.then(() => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f + '?v=' + Date.now(); s.onload = ok; s.onerror = () => no(new Error(f)); document.head.appendChild(s); })), Promise.resolve());
+</script>
 <meta name="claude:search" content="An all-in-one Fantasy Premier League dashboard for one team with a built-in AI coach. It shows the deadline countdown, rank and points, the squad with fixtures, official price-change progress, a fixture ticker, a watchlist, mini-league standings and a transfer plan, and lets you chat with Claude about strategy. Dark FPL purple with cyan and green, like a matchday app.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -409,6 +412,7 @@ const loadData = async (manual) => {
   const btn = $('refresh'); btn.classList.add('spin'); btn.classList.remove('done');
   const before = D && D.updated;
   try {
+    await window.FPL_READY;
     const d = await window.buildLive();
     D = d; render();
     if (manual) { btn.classList.add('done'); $('stamp').textContent = (before && before === d.updated ? 'Up to date · ' : 'Updated · ') + $('stamp').textContent; setTimeout(() => btn.classList.remove('done'), 2500); }

@@ -310,10 +310,20 @@ textarea::placeholder{color:var(--lav)}
     </div>
     <div class="opts">
       <label id="web-wrap" hidden><input type="checkbox" id="web"> Check the web for the latest news and injuries</label>
-      <button class="ghost" type="button" id="clear">New chat</button>
+      <span style="display:flex;gap:8px"><button class="ghost" type="button" id="relock" hidden>Change passcode</button><button class="ghost" type="button" id="clear">New chat</button></span>
     </div>
   </form>
+  <form id="lock" class="lock" hidden>
+    <label for="pass"><strong>Coach passcode</strong></label>
+    <p class="muted" id="lock-msg" style="margin:4px 0 10px">Enter the passcode you set for your coach. It is saved on this device only.</p>
+    <div class="row"><input id="pass" type="password" autocomplete="current-password" required aria-describedby="lock-msg"><button class="send" type="submit">Unlock</button></div>
+  </form>
 </section>
+<style>
+.lock{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:10px}
+.lock input{flex:1;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--deep);color:#fff;padding:0 14px;font-size:16px}
+.lock input:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+</style>
 
 </div>
 
@@ -595,11 +605,52 @@ claude.use('desktop').then(async (dk) => {
   } catch (e) {}
 });
 
+// Outside Claude (e.g. GitHub Pages) the coach runs through the Worker's /coach route, which calls Claude with
+// Vladde's own API key (kept as a Worker secret). Same shape as Claude's sample(): (turns, {webSearch, onText}) → {text, sources}.
+const PASS_KEY = 'fpl-coach-pass';
+const getPass = () => { try { return localStorage.getItem(PASS_KEY) || ''; } catch (e) { return ''; } };
+const setPass = (v) => { try { v ? localStorage.setItem(PASS_KEY, v) : localStorage.removeItem(PASS_KEY); } catch (e) {} };
+const showLock = (msg) => {
+  $('lock').hidden = false; $('form').hidden = true; for (const c of document.querySelectorAll('.chip')) c.hidden = true;
+  if (msg) { $('lock-msg').textContent = msg; $('lock-msg').className = 'bad'; }
+};
+const hideLock = () => { $('lock').hidden = true; $('form').hidden = false; for (const c of document.querySelectorAll('.chip')) c.hidden = false; };
+const workerSample = async (turns, opts) => {
+  await window.FPL_READY;
+  // The coach API wants user/assistant turns in strict alternation: merge any repeats (e.g. after a failed answer).
+  const msgs = [];
+  for (const t of turns) { const last = msgs[msgs.length - 1]; if (last && last.role === t.role) last.content += '\n\n' + t.content; else msgs.push({ role: t.role, content: t.content }); }
+  const r = await fetch(window.FPL_CONFIG.PROXY + '/coach', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Coach-Pass': getPass() }, body: JSON.stringify({ messages: msgs, web: !!opts.webSearch }) });
+  if (!r.ok || !r.body) { let j = {}; try { j = await r.json(); } catch (e) {} throw { code: j.error || 'error', limit: j.limit }; }
+  const rd = r.body.getReader(), dec = new TextDecoder();
+  let buf = '', text = '', end = null;
+  for (;;) {
+    const { value, done } = await rd.read();
+    if (value) buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i); buf = buf.slice(i + 1);
+      if (!line.trim()) continue;
+      const m = JSON.parse(line);
+      if (m.t === 'text') { text += m.d; opts.onText && opts.onText({ text }); }
+      else end = m;
+    }
+    if (done) break;
+  }
+  if (!end || end.t === 'error') throw { code: end ? end.code : 'error', text: (end && end.text) || text || undefined };
+  if (end.stop === 'refusal' && !end.text) throw { code: 'refusal' };
+  return { text: end.text, sources: end.sources || [] };
+};
 claude.use('sample').then(async (s) => {
   sample = s;
-  if (!s) { $('form').hidden = true; for (const c of document.querySelectorAll('.chip')) c.hidden = true; $('empty').innerHTML = '<strong>The AI coach is not available here</strong>Open this dashboard on claude.ai to chat with your coach.'; return; }
-  try { const lim = await s.limits(); if (lim && lim.webSearch) $('web-wrap').hidden = false; } catch (e) {}
+  if (s) { try { const lim = await s.limits(); if (lim && lim.webSearch) $('web-wrap').hidden = false; } catch (e) {} return; }
+  sample = workerSample;
+  $('web-wrap').hidden = false; $('relock').hidden = false;
+  $('empty').innerHTML = '<strong>Ask your coach anything</strong>Pick a question above or type your own. The coach uses everything on this dashboard and can check the web for the latest news (slower and a little more expensive).';
+  if (!getPass()) showLock();
 });
+$('lock').addEventListener('submit', (e) => { e.preventDefault(); const v = $('pass').value.trim(); if (!v) return; setPass(v); $('pass').value = ''; hideLock(); });
+$('relock').addEventListener('click', () => { setPass(''); $('lock-msg').textContent = 'Enter the new passcode. It is saved on this device only.'; $('lock-msg').className = 'muted'; showLock(); });
 
 const ask = async (text) => {
   text = (text || '').trim();
@@ -621,7 +672,11 @@ const ask = async (text) => {
   } catch (e) {
     out.remove();
     const c = e && e.code;
-    bubble('err', c === 'rate_limited' ? 'Too many questions in a short time. Wait a minute and try again.' : c === 'not_granted' ? 'Ask Claude was not allowed for this page.' : c === 'cancelled' ? 'Stopped.' : 'Something went wrong. Try again.');
+    if (c === 'bad_pass') { setPass(''); hist.pop(); save(); const mine = chat.querySelectorAll('.msg.me'); if (mine.length) mine[mine.length - 1].remove(); if (!chat.querySelector('.msg')) $('empty').hidden = false; showLock('Wrong passcode. Try again (after 5 wrong tries the coach locks until midnight).'); return; }
+    bubble('err', c === 'rate_limited' ? 'Too many questions in a short time. Wait a minute and try again.' : c === 'not_granted' ? 'Ask Claude was not allowed for this page.' : c === 'cancelled' ? 'Stopped.'
+      : c === 'daily_limit' ? `You've used today's ${e.limit || ''} coach questions. The limit resets at midnight.` : c === 'locked' ? 'Too many wrong passcodes today. The coach unlocks at midnight.'
+      : c === 'not_setup' ? 'The coach is not set up yet: the API key or passcode is missing in Cloudflare.' : c === 'bad_key' ? 'Anthropic did not accept the API key saved in Cloudflare.'
+      : c === 'refusal' ? 'The coach could not answer that question.' : 'Something went wrong. Try again.');
     if (e && e.text) { hist.push({ role: 'assistant', content: e.text }); save(); bubble('ai', e.text); }
   } finally { busy = false; send.disabled = false; }
 };

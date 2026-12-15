@@ -137,11 +137,69 @@ td.f{text-align:center;font-weight:700;border-left:2px solid var(--bg);min-width
 .pill.act{background:var(--pink)}.pill.soft{background:rgba(4,245,255,.16);color:var(--cyan)}
 .cap{display:inline-block;width:20px;height:20px;border-radius:50%;background:#fff;color:var(--bg);font-size:12px;font-weight:800;text-align:center;line-height:20px}
 </style>
+<style>
+.sq-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.sq-top h2{margin:0}
+.seg{margin:0;background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{min-height:40px;border:0;background:none}
+.pick.small button{min-height:40px;padding:0 12px;font-size:15px}
+.pitch{position:relative;overflow:hidden;border-radius:14px;border:2px solid rgba(255,255,255,.5);padding:22px 4px 26px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-height:520px;
+  background:repeating-linear-gradient(180deg,#0C7A3E 0 52px,#0A6C37 52px 104px)}
+.pitch i{position:absolute;border:2px solid rgba(255,255,255,.45);pointer-events:none}
+.pitch .box{top:-2px;left:22%;width:56%;height:17%}
+.pitch .six{top:-2px;left:37%;width:26%;height:7%}
+.pitch .half{left:-2px;right:-2px;bottom:9%;height:0;border-width:2px 0 0}
+.pitch .circ{left:50%;bottom:9%;width:150px;height:150px;border-radius:50%;transform:translate(-50%,50%)}
+.pitch,.benchrow,.pinfo{max-width:720px;margin-left:auto;margin-right:auto}
+.prow{position:relative;z-index:1;display:flex;justify-content:space-evenly;gap:4px}
+.pl{position:relative;width:clamp(64px,17vw,104px);padding:0;border:0;background:none;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;font:inherit;border-radius:10px}
+.pl svg{width:clamp(40px,10vw,60px);height:auto;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.pl .nm{width:100%;margin-top:-2px;background:var(--deep);border:1px solid rgba(255,255,255,.25);border-bottom:0;border-radius:7px 7px 0 0;font-size:13px;font-weight:700;line-height:1.5;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.pl .sb{width:100%;border-radius:0 0 7px 7px;font-size:12px;font-weight:700;line-height:1.6;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--cyan);border:1px solid rgba(255,255,255,.25);border-top:0}
+.pl[aria-pressed=true] .nm,.pl[aria-pressed=true] .sb{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan)}
+.pl:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.pl .bdg{position:absolute;top:0;width:18px;height:18px;border-radius:50%;font-size:11px;font-weight:800;line-height:18px;text-align:center}
+.pl .bdg.c{left:calc(50% - 34px);background:#fff;color:var(--bg)}
+.pl .bdg.c.v{background:var(--bg);color:#fff;border:1px solid #fff;line-height:16px}
+.pl .bdg.st{right:calc(50% - 34px);background:#FFC400;color:var(--bg)}
+.pl .bdg.st.out{background:var(--pink);color:#fff}
+.pl .bdg.pr{top:20px;right:calc(50% - 36px);width:auto;height:15px;padding:0 4px;border-radius:5px;font-size:9px;line-height:15px}
+.pl .bdg.pr.up{background:var(--green);color:var(--bg)}.pl .bdg.pr.down{background:var(--pink);color:#fff}
+.pl .bdg.nw{top:20px;left:calc(50% - 40px);width:auto;height:15px;padding:0 4px;border-radius:5px;font-size:9px;line-height:15px;background:var(--cyan);color:var(--bg)}
+.pl .sb.f1{background:#00A651;color:#fff}.pl .sb.f2{background:#01FC7A;color:var(--bg)}.pl .sb.f3{background:#E7E7E7;color:var(--bg)}.pl .sb.f4{background:#FF1751;color:#fff}.pl .sb.f5{background:#80072D;color:#fff}
+.benchrow{margin-top:10px;border-radius:14px;padding:10px 4px 12px;background:rgba(0,255,133,.10);border:1px solid rgba(0,255,133,.35)}
+.benchrow h3{margin:0 0 6px;text-align:center;font-size:15px;font-weight:700;color:var(--green);letter-spacing:.04em;text-transform:uppercase}
+.benchrow .lbl{font-size:12px;font-weight:700;color:var(--lav);margin-bottom:2px}
+.benchrow .slot{display:flex;flex-direction:column;align-items:center}
+.pinfo{margin-top:12px;background:var(--deep);border:1px solid var(--cyan);border-radius:14px;padding:14px}
+.pinfo .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pinfo h3{margin:0;font-size:20px}
+.pinfo .x{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);cursor:pointer;font-size:18px}
+.pinfo dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px 14px;margin:10px 0}
+.pinfo dt{font-size:12px;color:var(--lav);text-transform:uppercase;letter-spacing:.04em}
+.pinfo dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.pinfo .fx{display:flex;gap:4px;flex-wrap:wrap}
+.pinfo .fx span{padding:3px 8px;border-radius:6px;font-size:13px;font-weight:700}
+@media (max-width:420px){.pitch{min-height:460px;gap:12px}.pl .nm{font-size:12px}.pl .sb{font-size:11px}}
+</style>
 <section class="pane" id="squad" hidden>
   <div class="card">
-    <h2>My squad and the next six fixtures</h2>
-    <p class="muted">FPL difficulty colours: green easy, grey medium, red hard, dark red very hard. Price shows FPL's projected progress at tonight's change.</p>
-    <div class="scroll"><table><thead><tr><th>Pos</th><th>Player</th><th>Team</th><th></th><th class="n">£m</th><th>Price</th><th class="n">Form</th><th class="n">xPts</th><th class="n">Pts</th><th class="n">YC</th><th>News</th><th>Next</th><th>+1</th><th>+2</th><th>+3</th><th>+4</th><th>+5</th></tr></thead><tbody id="squad-rows"></tbody></table></div>
+    <div class="sq-top">
+      <h2>My squad</h2>
+      <div class="pick seg" id="sq-view"><button type="button" data-v="pitch" aria-pressed="true">Pitch</button><button type="button" data-v="list" aria-pressed="false">List</button></div>
+    </div>
+    <div id="sq-pitch">
+      <p class="muted" style="margin-bottom:6px">Under each player:</p>
+      <div class="pick small" id="sq-show"></div>
+      <div class="pitch" id="pitch"><i class="box"></i><i class="six"></i><i class="half"></i><i class="circ"></i><div id="pitch-rows" style="display:contents"></div></div>
+      <div class="benchrow"><h3>Substitutes</h3><div class="prow" id="bench"></div></div>
+      <div class="pinfo" id="pinfo" hidden></div>
+      <p class="muted" id="sq-note" style="font-size:13px;margin:10px 0 0"></p>
+    </div>
+    <div id="sq-list" hidden>
+      <p class="muted">The next six fixtures. FPL difficulty colours: green easy, grey medium, red hard, dark red very hard. Price shows FPL's projected progress at tonight's change.</p>
+      <div class="scroll"><table><thead><tr><th>Pos</th><th>Player</th><th>Team</th><th></th><th class="n">£m</th><th>Price</th><th class="n">Form</th><th class="n">xPts</th><th class="n">Pts</th><th class="n">YC</th><th>News</th><th>Next</th><th>+1</th><th>+2</th><th>+3</th><th>+4</th><th>+5</th></tr></thead><tbody id="squad-rows"></tbody></table></div>
+    </div>
   </div>
 </section>
 
@@ -353,6 +411,64 @@ const leagues = () => {
   $('rival-rows').innerHTML = rv.length ? rv.map((r) => `<tr><td class="${r.type === 'Your differential' ? 'good' : 'bad'}" style="font-weight:700">${r.type === 'Your differential' ? 'Differential' : 'Threat'}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td class="n">${esc(r.rivals_owning)}/${esc(r.rivals_total)} (${esc(r.rival_ownership_pct)}%)</td><td class="n">${esc(r.rivals_captaining)}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">Rival teams are compared for VBK LIGAN and BANDYSURR only.</td></tr>';
 };
 
+// My squad as a pitch: starters in formation, bench in substitution order, a tap opens the player's details.
+// Shirts are simple drawings in each club's colours: [body, sleeves, stripes].
+const KIT = { ARS: ['#EF0107', '#FFFFFF'], AVL: ['#670E36', '#95BFE5'], BHA: ['#0057B8', '#0057B8', '#FFFFFF'], BOU: ['#DA291C', '#111111', '#111111'], BRE: ['#E30613', '#111111', '#FFFFFF'],
+  CHE: ['#034694', '#034694'], COV: ['#6CB4EE', '#6CB4EE'], CRY: ['#1B458F', '#1B458F', '#C4122E'], EVE: ['#003399', '#003399'], FUL: ['#FFFFFF', '#FFFFFF'], HUL: ['#F5A12D', '#111111'],
+  IPS: ['#3A64A3', '#3A64A3'], LEE: ['#FFFFFF', '#FFFFFF'], LIV: ['#C8102E', '#C8102E'], MCI: ['#6CABDD', '#6CABDD'], MUN: ['#DA291C', '#DA291C'], NEW: ['#111111', '#111111', '#FFFFFF'],
+  NFO: ['#DD0000', '#DD0000'], SUN: ['#EB172B', '#111111', '#FFFFFF'], TOT: ['#FFFFFF', '#132257'] };
+const light = (h) => { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 170; };
+let shirtN = 0;
+const shirt = (team, gk) => {
+  const [b0, s0, st] = KIT[team] || ['#D9C8E0', '#D9C8E0'];
+  const body = gk ? '#D9C8E0' : b0, sleeve = gk ? b0 : s0, id = 'sh' + (++shirtN);
+  const BODY = 'M20 6 L26 3 Q32 10 38 3 L44 6 L44 58 L20 58 Z';
+  const stripes = !gk && st ? `<clipPath id="${id}"><path d="${BODY}"/></clipPath><g clip-path="url(#${id})">${[24, 32, 40].map((x) => `<rect x="${x - 2}" y="0" width="4" height="60" fill="${st}"/>`).join('')}</g>` : '';
+  return `<svg viewBox="0 0 64 60" aria-hidden="true"><path d="M20 6 L4 16 L10 30 L20 25 Z M44 6 L60 16 L54 30 L44 25 Z" fill="${sleeve}" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/>`
+    + `<path d="${BODY}" fill="${body}" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/>${stripes}`
+    + `<path d="M26 3 Q32 10 38 3" fill="none" stroke="${light(body) ? '#37003C' : '#FFFFFF'}" stroke-width="2.4"/></svg>`;
+};
+let sqShow = 'fix', sqSel = null, sqView = (() => { try { return localStorage.getItem('sqView') || 'pitch'; } catch { return 'pitch'; } })();
+const SHOW = { fix: 'Fixture', xpts: 'xPts', price: 'Price', form: 'Form', pts: 'Points' };
+const subLine = (p) => sqShow === 'fix' ? [p.fix1 === '-' ? 'No game' : p.fix1, 'f f' + (p.fdr1 || 3)] : sqShow === 'xpts' ? [p1(p.ep_next) + ' xPts', ''] : sqShow === 'price' ? ['£' + p1(p.price) + 'm', ''] : sqShow === 'form' ? ['Form ' + p1(p.form), ''] : [p.points + ' pts', ''];
+const card = (p) => {
+  const [txt, cls] = subLine(p);
+  const out = ['i', 's', 'u', 'n'].includes(p.status) || p.chance_next === 0, doubt = !out && (p.status === 'd' || (p.chance_next != null && p.chance_next < 100));
+  const up = /ris/i.test(p.price_signal || ''), down = /fall/i.test(p.price_signal || '');
+  const label = `${p.name}, ${p.team}, ${p.pos}${p.captain === 'C' ? ', captain' : p.captain === 'V' ? ', vice-captain' : ''}${out ? ', out' : doubt ? ', doubtful' : ''}. ${txt}`;
+  return `<button type="button" class="pl" data-id="${p.id}" aria-pressed="${sqSel === p.id}" aria-label="${esc(label)}">${shirt(p.team, p.pos === 'GK')}`
+    + (p.captain ? `<span class="bdg c ${p.captain === 'V' ? 'v' : ''}">${esc(p.captain)}</span>` : '')
+    + (out || doubt ? `<span class="bdg st ${out ? 'out' : ''}" title="${esc(p.news)}">!</span>` : '')
+    + (up || down ? `<span class="bdg pr ${up ? 'up' : 'down'}">${up ? '▲' : '▼'}</span>` : '')
+    + (p.is_new ? '<span class="bdg nw">NEW</span>' : '')
+    + `<span class="nm">${esc(p.name)}</span><span class="sb ${cls}">${esc(txt)}</span></button>`;
+};
+const squadPitch = () => {
+  $('sq-pitch').hidden = sqView !== 'pitch'; $('sq-list').hidden = sqView !== 'list';
+  for (const b of $('sq-view').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === sqView));
+  $('sq-show').innerHTML = Object.entries(SHOW).map(([k, l]) => `<button type="button" aria-pressed="${k === sqShow}" data-s="${k}">${l}</button>`).join('');
+  for (const b of $('sq-show').querySelectorAll('button')) b.addEventListener('click', () => { sqShow = b.dataset.s; squadPitch(); });
+  const bySlot = (a, b) => (a.slot ?? 99) - (b.slot ?? 99);
+  const xi = D.squad.filter((p) => p.role === 'Starter').sort(bySlot), bench = D.squad.filter((p) => p.role !== 'Starter').sort(bySlot);
+  $('pitch-rows').innerHTML = ['GK', 'DEF', 'MID', 'FWD'].map((pos) => `<div class="prow">${xi.filter((p) => p.pos === pos).map(card).join('')}</div>`).join('');
+  let n = 0;
+  $('bench').innerHTML = bench.map((p) => `<div class="slot"><span class="lbl">${p.pos === 'GK' ? 'GK' : (++n) + '. ' + esc(p.pos)}</span>${card(p)}</div>`).join('');
+  for (const b of document.querySelectorAll('#pitch .pl, #bench .pl')) b.addEventListener('click', () => { sqSel = sqSel === +b.dataset.id ? null : +b.dataset.id; squadPitch(); });
+  const p = D.squad.find((x) => x.id === sqSel);
+  $('pinfo').hidden = !p;
+  if (p) {
+    const fx = [1, 2, 3, 4, 5, 6].map((i) => `<span class="f f${p['fdr' + i] || 3}">GW${D.overview.next_gw + i - 1} ${esc(p['fix' + i])}</span>`).join('');
+    $('pinfo').innerHTML = `<div class="hd"><div><h3>${esc(p.name)}${p.captain ? ` <span class="cap">${esc(p.captain)}</span>` : ''}</h3><div class="muted" style="margin:0">${esc(p.team)} · ${esc(p.pos)} · ${p.role === 'Starter' ? 'Starting XI' : 'Bench'}${p.is_new ? ' · new transfer' : ''}</div></div><button type="button" class="x" aria-label="Close player details">✕</button></div>`
+      + `<dl><div><dt>Price</dt><dd>£${p1(p.price)}m</dd></div><div><dt>Price signal</dt><dd><span class="${sigCls(p.price_signal)}">${esc(p.price_signal)}</span></dd></div><div><dt>Tonight / tomorrow</dt><dd>${pc(p.proj_tonight) || '–'} / ${pc(p.proj_tomorrow) || '–'}</dd></div>`
+      + `<div><dt>xPts next GW</dt><dd>${p1(p.ep_next)}</dd></div><div><dt>Form</dt><dd>${p1(p.form)}</dd></div><div><dt>Season points</dt><dd>${esc(p.points)}</dd></div><div><dt>Owned by</dt><dd>${p1(p.owned_pct)}%</dd></div><div><dt>Yellow cards</dt><dd>${esc(p.yellow_cards)}</dd></div></dl>`
+      + (p.news ? `<p style="margin:0 0 10px"><strong class="bad">News:</strong> ${esc(p.news)}</p>` : '')
+      + `<div class="fx">${fx}</div>`;
+    $('pinfo').querySelector('.x').addEventListener('click', () => { sqSel = null; squadPitch(); });
+  }
+  $('sq-note').textContent = `Lineup from the GW${D.overview.gw} deadline, plus transfers you've made since (NEW). FPL only shows lineup and captain changes for GW${D.overview.next_gw} after its deadline. C = captain, V = vice. ! = doubtful (yellow) or out (pink). ▲▼ = FPL's predictor expects a price change. Tap a player for details.`;
+};
+for (const b of $('sq-view').querySelectorAll('button')) b.addEventListener('click', () => { sqView = b.dataset.v; try { localStorage.setItem('sqView', sqView); } catch {} if (D) squadPitch(); });
+
 // Fixture ticker with sorting. Blank weeks (no game) always sort last.
 let tickSort = 'avg';
 const ticker = () => {
@@ -392,6 +508,7 @@ const render = () => {
   $('k-val').textContent = '£' + p1(o.value) + 'm'; $('k-bank').textContent = 'In the bank: £' + p1(o.bank) + 'm';
   $('k-chips').textContent = o.chips_left; $('k-used').textContent = 'Used: ' + o.chips_used;
   $('squad-rows').innerHTML = playerRows(D.squad, true);
+  squadPitch();
   $('watch-rows').innerHTML = playerRows(D.watchlist, false);
   const all = [...D.squad.map((r) => ({ ...r, list: 'Your squad' })), ...D.watchlist.map((r) => ({ ...r, list: 'Watchlist' }))];
   const al = all.filter((r) => r.price_signal && r.price_signal !== 'Stable').sort((a, b) => Math.abs(b.proj_tonight || 0) - Math.abs(a.proj_tonight || 0));

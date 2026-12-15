@@ -1,0 +1,8 @@
+name = "fpl-proxy"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Set this to your site's address once it is live, e.g. "https://yourname.github.io".
+# "*" lets any site use the proxy (fine for testing).
+ALLOWED_ORIGIN = "*"

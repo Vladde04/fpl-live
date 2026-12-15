@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FPL live – Blue Army XI</title>
+<meta name="theme-color" content="#37003C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FPL live">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<script>window.claude = window.claude || { use: async () => null };</script>
+<script src="config.js"></script>
+<script src="live.js"></script>
+<meta name="claude:search" content="An all-in-one Fantasy Premier League dashboard for one team with a built-in AI coach. It shows the deadline countdown, rank and points, the squad with fixtures, official price-change progress, a fixture ticker, a watchlist, mini-league standings and a transfer plan, and lets you chat with Claude about strategy. Dark FPL purple with cyan and green, like a matchday app.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#37003C;--deep:#28002B;--cyan:#04F5FF;--green:#00FF85;--pink:#E90052;--lav:#D9C8E0;--line:rgba(4,245,255,.28);--soft:rgba(255,255,255,.05)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,textarea,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:18px 16px 32px}
+h2{margin:0 0 6px;font-size:20px;font-weight:700}
+.muted{color:var(--lav);font-size:14px;margin:0 0 10px}
+.card{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:16px}
+.scroll{overflow-x:auto}
+.good{color:var(--green)}.bad{color:var(--pink)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(32px,6vw,48px);line-height:1.05;font-weight:800}
+h1 b{color:var(--green)}
+.stamp{color:var(--lav);font-size:14px}
+.inst{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--green);background:transparent;color:var(--green);font-weight:700;cursor:pointer}
+.inst:hover{background:var(--green);color:var(--bg)}
+.top{position:relative;padding-right:56px}
+.refresh{position:absolute;top:2px;right:0;width:44px;height:44px;border-radius:50%;border:1px solid var(--cyan);background:var(--deep);color:var(--cyan);display:grid;place-items:center;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+
+.refresh svg{width:22px;height:22px}
+.refresh.spin svg{animation:spin .8s linear infinite}
+.refresh.done{border-color:var(--green);color:var(--green)}
+.refresh:hover,.refresh.done:hover{background:var(--green);border-color:var(--green);color:var(--bg)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.clock-card{margin:14px 0;text-align:center;background:var(--deep);border:1px solid var(--green);border-radius:14px;padding:14px}
+.clock-card .lbl0{color:var(--cyan);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.clock{display:flex;justify-content:center;flex-wrap:wrap;gap:clamp(12px,4vw,36px);margin-top:6px}
+.unit{display:flex;flex-direction:column;align-items:center}
+.unit b{font-size:clamp(42px,9vw,88px);line-height:1;font-weight:800;color:var(--green);font-variant-numeric:tabular-nums}
+.unit span{color:var(--cyan);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-top:4px}
+.clock.soon b{color:var(--pink)}
+</style>
+<div class="top">
+  <h1><span id="team">Blue Army XI</span> <b>FPL</b></h1>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <span class="stamp" id="stamp">Loading your team…</span>
+    <button type="button" id="install" class="inst" hidden>Install as app</button>
+    <button type="button" id="refresh" class="refresh" aria-label="Refresh data" title="Refresh data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+  </div>
+</div>
+<div class="clock-card">
+  <div class="lbl0" id="dl-label">Next deadline</div>
+  <div class="clock" id="clock" role="timer" aria-label="Time left to the deadline">
+    <div class="unit"><b id="c-d">–</b><span>Days</span></div>
+    <div class="unit"><b id="c-h">–</b><span>Hours</span></div>
+    <div class="unit"><b id="c-m">–</b><span>Minutes</span></div>
+    <div class="unit"><b id="c-s">–</b><span>Seconds</span></div>
+  </div>
+</div>
+
+<style>
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px;scroll-snap-type:x proximity}
+.tab{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-weight:700;cursor:pointer;color:#fff}
+.tab:hover{border-color:var(--cyan)}
+.tab[aria-selected=true]{background:var(--green);color:var(--bg);border-color:var(--green)}
+.tab.ai{border-color:var(--green)}
+.pane[hidden]{display:none}
+</style>
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button class="tab" role="tab" data-t="overview">Overview</button>
+  <button class="tab" role="tab" data-t="squad">My squad</button>
+  <button class="tab" role="tab" data-t="prices">Price watch</button>
+  <button class="tab" role="tab" data-t="fixtures">Fixtures</button>
+  <button class="tab" role="tab" data-t="watch">Watchlist</button>
+  <button class="tab" role="tab" data-t="leagues">Mini-leagues</button>
+  <button class="tab" role="tab" data-t="plan">Plan &amp; videos</button>
+  <button class="tab ai" role="tab" data-t="coach">AI coach</button>
+</nav>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
+.kpi span{display:block;color:var(--cyan);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.kpi strong{display:block;font-size:34px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi small{color:var(--lav);font-size:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;margin-top:12px}
+.chart{position:relative;height:230px}
+.chart svg{display:block;width:100%;height:100%}
+.chart text{fill:var(--lav);font-size:12px;font-family:Barlow,sans-serif}
+.tip{position:absolute;pointer-events:none;background:var(--deep);border:1px solid var(--cyan);border-radius:8px;padding:4px 8px;font-size:13px;white-space:nowrap}
+</style>
+<section class="pane" id="overview">
+  <div class="kpis">
+    <div class="card kpi"><span>Overall rank</span><strong id="k-rank">–</strong><small id="k-rankchg"></small></div>
+    <div class="card kpi"><span>Total points</span><strong id="k-pts">–</strong><small id="k-gw"></small></div>
+    <div class="card kpi"><span>Team value</span><strong id="k-val">–</strong><small id="k-bank"></small></div>
+    <div class="card kpi"><span>Chips left</span><small id="k-chips" style="color:#fff;font-size:16px;font-weight:600"></small><br><small id="k-used"></small></div>
+  </div>
+  <div class="two">
+    <div class="card"><h2>Overall rank by gameweek</h2><p class="muted">Higher is better. Log scale.</p><div class="chart" id="rank-chart"></div></div>
+    <div class="card"><h2>Points per gameweek</h2><p class="muted">Bars: points. Dots: points left on the bench.</p><div class="chart" id="pts-chart"></div></div>
+  </div>
+</section>
+
+<style>
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--cyan);font-weight:700;padding:6px 8px;border-bottom:1px solid rgba(4,245,255,.35);white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap}
+tbody tr:hover td{background:rgba(255,255,255,.04)}
+.n{text-align:right}
+tr.bench td:not(.f){color:var(--lav)}
+tr.bench td.f{opacity:.7}
+tr.me td{background:rgba(0,255,133,.14);font-weight:700}
+td.f{text-align:center;font-weight:700;border-left:2px solid var(--bg);min-width:64px}
+.f1{background:#00A651;color:#fff}.f2{background:#01FC7A;color:var(--bg)}.f3{background:#E7E7E7;color:var(--bg)}.f4{background:#FF1751;color:#fff}.f5{background:#80072D;color:#fff}
+.pill{display:inline-block;padding:1px 10px;border-radius:999px;font-size:13px;font-weight:700}
+.pill.act{background:var(--pink)}.pill.soft{background:rgba(4,245,255,.16);color:var(--cyan)}
+.cap{display:inline-block;width:20px;height:20px;border-radius:50%;background:#fff;color:var(--bg);font-size:12px;font-weight:800;text-align:center;line-height:20px}
+</style>
+<section class="pane" id="squad" hidden>
+  <div class="card">
+    <h2>My squad and the next six fixtures</h2>
+    <p class="muted">FPL difficulty colours: green easy, grey medium, red hard, dark red very hard. Price shows FPL's projected progress at tonight's change.</p>
+    <div class="scroll"><table><thead><tr><th>Pos</th><th>Player</th><th>Team</th><th></th><th class="n">£m</th><th>Price</th><th class="n">Form</th><th class="n">xPts</th><th class="n">Pts</th><th class="n">YC</th><th>News</th><th>Next</th><th>+1</th><th>+2</th><th>+3</th><th>+4</th><th>+5</th></tr></thead><tbody id="squad-rows"></tbody></table></div>
+  </div>
+</section>
+
+<style>
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar{display:grid;grid-template-columns:minmax(110px,180px) 1fr 64px;gap:8px;align-items:center;font-size:14px}
+.track{position:relative;height:18px;background:rgba(255,255,255,.06);border-radius:4px}
+.track i{position:absolute;top:0;bottom:0;border-radius:4px}
+.track .zero{position:absolute;top:-3px;bottom:-3px;left:50%;width:1px;background:rgba(255,255,255,.5)}
+.track .lim{position:absolute;top:-3px;bottom:-3px;width:0;border-left:1px dashed rgba(255,255,255,.55)}
+</style>
+<section class="pane" id="prices" hidden>
+  <div class="card" style="border-color:var(--pink)">
+    <h2>Price alerts</h2>
+    <p class="muted">From FPL's official Price Change Predictor. Prices change once a day at 00:00 UK time (01:00 Swedish time). 100% means a change is expected at that update.</p>
+    <div class="scroll"><table><thead><tr><th>Player</th><th>Team</th><th>List</th><th class="n">£m</th><th class="n">Now</th><th class="n">Tonight</th><th class="n">Tomorrow</th><th>Signal</th><th>What to do</th></tr></thead><tbody id="alert-rows"></tbody></table></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h2>Progress towards a price change tonight</h2>
+    <p class="muted">Cyan = your squad, green = watchlist. Dashed lines mark −100% and +100%; pink bars cross a line tonight or tomorrow night.</p>
+    <div class="bars" id="price-bars"></div>
+  </div>
+</section>
+
+<section class="pane" id="fixtures" hidden>
+  <div class="card">
+    <h2>Fixture ticker</h2>
+    <p class="muted">Every team's next eight gameweeks, easiest first over the next six. Capitals = home, lower case = away. Teams you own are in green.</p>
+    <div class="scroll"><table><thead><tr id="tick-head"></tr></thead><tbody id="tick-rows"></tbody></table></div>
+  </div>
+</section>
+
+<section class="pane" id="watch" hidden>
+  <div class="card">
+    <h2>Watchlist</h2>
+    <p class="muted">Possible transfer targets from your plan and the Let's Talk FPL videos.</p>
+    <div class="scroll"><table><thead><tr><th>Pos</th><th>Player</th><th>Team</th><th class="n">£m</th><th>Price</th><th class="n">Form</th><th class="n">xPts</th><th class="n">Pts</th><th class="n">YC</th><th>News</th><th>Next</th><th>+1</th><th>+2</th><th>+3</th><th>+4</th><th>+5</th></tr></thead><tbody id="watch-rows"></tbody></table></div>
+  </div>
+</section>
+
+<style>
+.pick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.pick button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--soft);cursor:pointer;font-weight:600}
+.pick button[aria-pressed=true]{background:var(--cyan);color:var(--bg);border-color:var(--cyan)}
+</style>
+<section class="pane" id="leagues" hidden>
+  <div class="pick" id="league-pick"></div>
+  <div class="two" style="margin-top:0">
+    <div class="card"><h2>Standings</h2><div class="scroll"><table><thead><tr><th class="n">#</th><th>Team</th><th class="n">GW</th><th class="n">Total</th><th class="n">vs you</th></tr></thead><tbody id="stand-rows"></tbody></table></div></div>
+    <div class="card"><h2>Rivals: threats and your differentials</h2><p class="muted">Threat: 40%+ of rivals own him and you don't. Differential: you own him and 30% or fewer of them do. Last gameweek's teams.</p><div class="scroll"><table><thead><tr><th>Type</th><th>Player</th><th>Team</th><th class="n">Rivals owning</th><th class="n">Captained</th></tr></thead><tbody id="rival-rows"></tbody></table></div></div>
+  </div>
+</section>
+
+<style>
+.vids{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.vids li{border-left:3px solid var(--green);padding-left:10px}
+.vids a{color:var(--cyan);font-weight:700}
+.vids p{margin:4px 0 0;color:var(--lav)}
+td.w{white-space:normal;min-width:16em;line-height:1.4}
+</style>
+<section class="pane" id="plan" hidden>
+  <div class="card"><h2>Transfer and chip plan</h2><p class="muted">Suggestions from your chats with Claude, not FPL data.</p><div class="scroll"><table><thead><tr><th>GW</th><th>Move</th><th>When</th><th>Why</th></tr></thead><tbody id="plan-rows"></tbody></table></div></div>
+  <div class="card" style="margin-top:12px"><h2>Let's Talk FPL: key points</h2><ul class="vids" id="vids"></ul></div>
+</section>
+
+<style>
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(4,245,255,.08);cursor:pointer;font-weight:600;font-size:15px}
+.chip:hover{border-color:var(--cyan)}
+.chat{display:flex;flex-direction:column;gap:12px;border:1px solid var(--line);border-radius:14px;background:var(--deep);padding:14px;min-height:340px}
+.msg{max-width:88%;padding:10px 14px;border-radius:12px;line-height:1.5;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--green);color:var(--bg);font-weight:600}
+.msg.ai{align-self:flex-start;background:var(--soft);border:1px solid rgba(255,255,255,.1)}
+.msg.ai p{margin:0 0 8px}.msg.ai p:last-child{margin:0}.msg.ai ul{margin:4px 0 8px;padding-left:20px}
+.msg.ai h3{margin:6px 0 4px;font-size:17px;color:var(--cyan)}.msg.ai strong{color:var(--green)}
+.msg.err{align-self:flex-start;border:1px solid var(--pink);background:rgba(233,0,82,.15)}
+.src{margin-top:8px;font-size:13px;color:var(--lav)}.src a{color:var(--cyan)}
+.empty{color:var(--lav);margin:auto;text-align:center;max-width:460px}.empty strong{display:block;color:#fff;font-size:20px}
+form{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.row{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;min-height:52px;max-height:180px;resize:vertical;font-size:16px;background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:12px}
+textarea::placeholder{color:var(--lav)}
+.send{min-height:52px;padding:0 22px;border-radius:12px;border:0;background:var(--green);color:var(--bg);font-weight:800;cursor:pointer}
+.send[disabled]{opacity:.6}
+.opts{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--lav)}
+.opts label{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}
+.opts input{width:18px;height:18px;accent-color:var(--cyan)}
+.ghost{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer}
+</style>
+<section class="pane" id="coach" hidden>
+  <div class="chips">
+    <button class="chip" data-q="Who should I captain and vice-captain this gameweek, and should I use my triple captain? Give a clear pick with reasons.">Captain pick</button>
+    <button class="chip" data-q="Plan my transfers for the next three gameweeks. Use my bank, the price predictor, fixtures and yellow cards. Give exact in/out moves.">Transfer plan</button>
+    <button class="chip" data-q="Which of my players should I sell first and why? Rank the three weakest spots in my squad.">Weakest spots</button>
+    <button class="chip" data-q="How do I catch the leaders in VBK LIGAN and BANDYSURR? Use the rival threats and my differentials.">Beat my rivals</button>
+    <button class="chip" data-q="Plan my chips for the rest of the season (triple captain before GW19, then the second-half wildcard, free hit, bench boost and triple captain).">Chip strategy</button>
+    <button class="chip" data-q="Any price changes I should act on before 01:00 tonight?">Prices tonight</button>
+  </div>
+  <section class="chat" id="chat" aria-live="polite">
+    <div class="empty" id="empty"><strong>Ask your coach anything</strong>Pick a question above or type your own. The coach uses everything on this dashboard and can check the web for the latest news.</div>
+  </section>
+  <form id="form">
+    <div class="row">
+      <textarea id="q" placeholder="Should I sell Groß now or after Ipswich?" aria-label="Your question"></textarea>
+      <button class="send" id="send" type="submit">Ask</button>
+    </div>
+    <div class="opts">
+      <label id="web-wrap" hidden><input type="checkbox" id="web"> Check the web for the latest news and injuries</label>
+      <button class="ghost" type="button" id="clear">New chat</button>
+    </div>
+  </form>
+</section>
+
+</div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const int = (v) => (v == null ? '–' : Number(v).toLocaleString('en-GB'));
+const p1 = (v) => (v == null ? '' : Number(v).toFixed(1));
+const pc = (v) => (v == null ? '' : Math.round(v) + '%');
+const sgn = (v) => (v > 0 ? '+' : '') + Number(v).toLocaleString('en-GB');
+const sigCls = (s) => (/tonight|tomorrow/.test(s || '') ? 'pill act' : s === 'Stable' ? '' : 'pill soft');
+let D = null, tab = 'overview';
+
+const tabs = [...document.querySelectorAll('.tab')];
+const show = (t) => {
+  if (!document.getElementById(t) || !tabs.some((b) => b.dataset.t === t)) t = 'overview';
+  tab = t;
+  for (const b of tabs) b.setAttribute('aria-selected', String(b.dataset.t === t));
+  for (const s of document.querySelectorAll('.pane')) s.hidden = s.id !== t;
+  if (D && t === 'overview') charts();
+};
+for (const b of tabs) b.addEventListener('click', () => { if (location.hash !== '#' + b.dataset.t) location.hash = b.dataset.t; else show(b.dataset.t); });
+addEventListener('hashchange', () => show(location.hash.slice(1)));
+show(location.hash.slice(1) || 'overview');
+
+const tick = () => {
+  if (!D) return;
+  const ms = new Date(D.overview.deadline) - Date.now();
+  if (ms <= 0) { $('dl-label').textContent = 'Gameweek ' + D.overview.next_gw + ' deadline has passed'; for (const k of ['d', 'h', 'm', 's']) $('c-' + k).textContent = '0'; return; }
+  const pad = (v) => String(v).padStart(2, '0');
+  $('c-d').textContent = Math.floor(ms / 864e5);
+  $('c-h').textContent = pad(Math.floor((ms % 864e5) / 36e5));
+  $('c-m').textContent = pad(Math.floor((ms % 36e5) / 6e4));
+  $('c-s').textContent = pad(Math.floor((ms % 6e4) / 1e3));
+  $('clock').classList.toggle('soon', ms < 6 * 36e5);
+};
+setInterval(tick, 1000);
+
+const fixCells = (p) => { let h = ''; for (let i = 1; i <= 6; i++) h += `<td class="f f${p['fdr' + i] || 3}">${esc(p['fix' + i])}</td>`; return h; };
+const priceCell = (p) => `<span class="${sigCls(p.price_signal)}">${esc(p.price_signal)}${p.proj_tonight != null ? ' (' + pc(p.proj_tonight) + ')' : ''}</span>`;
+const playerRows = (rows, squad) => rows.map((p) => `<tr class="${squad && p.role === 'Bench' ? 'bench' : ''}"><td>${esc(p.pos)}</td><td>${esc(p.name)}</td><td>${esc(p.team)}</td>${squad ? `<td>${p.captain ? '<span class="cap">' + esc(p.captain) + '</span>' : ''}</td>` : ''}<td class="n">${p1(p.price)}</td><td>${priceCell(p)}</td><td class="n">${p1(p.form)}</td><td class="n">${p1(p.ep_next)}</td><td class="n">${esc(p.points)}</td><td class="n ${p.yellow_cards === 4 || p.yellow_cards === 9 ? 'bad' : ''}">${esc(p.yellow_cards)}</td><td class="${p.news ? 'bad' : ''}">${esc(p.news)}</td>${fixCells(p)}</tr>`).join('');
+
+const svgNS = 'http://www.w3.org/2000/svg';
+const charts = () => {
+  const H = D.history; if (!H.length) return;
+  for (const [id, kind] of [['rank-chart', 'rank'], ['pts-chart', 'pts']]) {
+    const el = $(id); const W = el.clientWidth || 320, Ht = el.clientHeight || 230; if (!W) continue;
+    const m = { t: 10, r: 14, b: 24, l: kind === 'rank' ? 52 : 34 };
+    const gw = H.map((h) => h.gw), x0 = Math.min(...gw), x1 = Math.max(...gw);
+    const iw = W - m.l - m.r, ih = Ht - m.t - m.b;
+    let parts = [];
+    let y, ticks;
+    if (kind === 'rank') {
+      const lo = Math.log10(Math.min(...H.map((h) => h.overall_rank)) * 0.8), hi = Math.log10(Math.max(...H.map((h) => h.overall_rank)) * 1.25);
+      y = (v) => m.t + ((Math.log10(v) - lo) / (hi - lo)) * ih;
+      ticks = [10000, 20000, 50000, 100000, 200000, 500000, 1000000, 2000000].filter((v) => Math.log10(v) >= lo && Math.log10(v) <= hi);
+    } else {
+      const mx = Math.ceil(Math.max(...H.map((h) => Math.max(h.points, h.bench_points))) / 20) * 20;
+      y = (v) => m.t + ih - (v / mx) * ih; ticks = [0, mx / 4, mx / 2, (3 * mx) / 4, mx];
+    }
+    const pad = 18, x = (g) => m.l + pad + (x1 === x0 ? (iw - 2 * pad) / 2 : ((g - x0) / (x1 - x0)) * (iw - 2 * pad));
+    for (const t of ticks) parts.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="rgba(255,255,255,.08)"/><text x="${m.l - 6}" y="${y(t) + 4}" text-anchor="end">${t >= 1000 ? t / 1000 + 'k' : t}</text>`);
+    const every = Math.ceil(H.length / Math.max(1, Math.floor(iw / 44)));
+    H.forEach((h, i) => { if (i % every === 0) parts.push(`<text x="${x(h.gw)}" y="${Ht - 6}" text-anchor="middle">GW${h.gw}</text>`); });
+    if (kind === 'rank') {
+      parts.push(`<polyline fill="none" stroke="#04F5FF" stroke-width="2.5" points="${H.map((h) => x(h.gw) + ',' + y(h.overall_rank)).join(' ')}"/>`);
+      H.forEach((h, i) => parts.push(`<circle data-i="${i}" cx="${x(h.gw)}" cy="${y(h.overall_rank)}" r="5" fill="#04F5FF"/>`));
+    } else {
+      const bw = Math.max(4, Math.min(28, ((iw - 36) / H.length) * 0.6));
+      H.forEach((h, i) => parts.push(`<rect data-i="${i}" x="${x(h.gw) - bw / 2}" y="${y(h.points)}" width="${bw}" height="${y(0) - y(h.points)}" fill="#04F5FF" rx="2"/><circle data-i="${i}" cx="${x(h.gw)}" cy="${y(h.bench_points)}" r="3.5" fill="#00FF85"/>`));
+    }
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="${kind === 'rank' ? 'Line chart of overall rank by gameweek' : 'Bar chart of points per gameweek with bench points'}">${parts.join('')}</svg><div class="tip" hidden></div>`;
+    const tip = el.querySelector('.tip');
+    el.querySelector('svg').addEventListener('pointermove', (e) => {
+      const i = e.target.dataset && e.target.dataset.i; if (i == null) { tip.hidden = true; return; }
+      const h = H[i]; tip.hidden = false;
+      tip.textContent = kind === 'rank' ? `GW${h.gw}: rank ${int(h.overall_rank)}` : `GW${h.gw}: ${h.points} pts, ${h.bench_points} on bench`;
+      tip.style.left = Math.min(x(h.gw) + 8, W - 170) + 'px'; tip.style.top = (kind === 'rank' ? y(h.overall_rank) : y(h.points)) - 32 + 'px';
+    });
+    el.querySelector('svg').addEventListener('pointerleave', () => { tip.hidden = true; });
+  }
+};
+const ro = new ResizeObserver(() => { if (D && tab === 'overview') charts(); });
+ro.observe($('rank-chart'));
+
+let league = null;
+const leagues = () => {
+  const names = [...new Set(D.standings.map((s) => s.league))];
+  if (!league) league = names[0];
+  $('league-pick').innerHTML = names.map((n) => `<button type="button" aria-pressed="${n === league}" data-l="${esc(n)}">${esc(n)}</button>`).join('');
+  for (const b of $('league-pick').querySelectorAll('button')) b.addEventListener('click', () => { league = b.dataset.l; leagues(); });
+  $('stand-rows').innerHTML = D.standings.filter((s) => s.league === league).map((s) => `<tr class="${s.is_me === 'Yes' ? 'me' : ''}"><td class="n">${esc(s.rank)}</td><td>${esc(s.team)}</td><td class="n">${esc(s.gw_points)}</td><td class="n">${int(s.total)}</td><td class="n ${s.gap_to_me > 0 ? 'bad' : s.gap_to_me < 0 ? 'good' : ''}">${s.gap_to_me ? sgn(s.gap_to_me) : ''}</td></tr>`).join('');
+  const rv = D.rivals.filter((r) => r.league === league);
+  $('rival-rows').innerHTML = rv.length ? rv.map((r) => `<tr><td class="${r.type === 'Your differential' ? 'good' : 'bad'}" style="font-weight:700">${r.type === 'Your differential' ? 'Differential' : 'Threat'}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td class="n">${esc(r.rivals_owning)}/${esc(r.rivals_total)} (${esc(r.rival_ownership_pct)}%)</td><td class="n">${esc(r.rivals_captaining)}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">Rival teams are compared for VBK LIGAN and BANDYSURR only.</td></tr>';
+};
+
+const advice = (list, s) => {
+  const up = /ris/i.test(s), tonight = /tonight/.test(s), tomorrow = /tomorrow/.test(s);
+  if (list === 'Your squad') return up ? 'Rising: good for your team value' : tonight ? 'Selling soon? Sell before 01:00 tonight' : tomorrow ? 'Selling soon? Do it by tomorrow evening' : 'Close to a fall: check again tomorrow';
+  return !up ? 'Wait: may get cheaper' : tonight ? 'Buying soon? Buy before 01:00 tonight' : tomorrow ? 'Buying soon? Buy by tomorrow evening' : 'Close to a rise: check again tomorrow';
+};
+
+const render = () => {
+  const o = D.overview;
+  $('team').textContent = o.team;
+  $('stamp').textContent = 'Fetched ' + new Date(D.updated).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Stockholm' }) + ' · live from FPL';
+  $('dl-label').textContent = 'Gameweek ' + o.next_gw + ' deadline · ' + new Date(o.deadline).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Stockholm' });
+  tick();
+  $('k-rank').textContent = int(o.overall_rank);
+  const prev = D.history.find((h) => h.gw === o.gw - 1);
+  if (prev) { const c = o.overall_rank - prev.overall_rank; $('k-rankchg').innerHTML = `<span class="${c <= 0 ? 'good' : 'bad'}">${c <= 0 ? '▲ ' + int(-c) : '▼ ' + int(c)}</span> since GW${prev.gw}`; }
+  $('k-pts').textContent = int(o.total_points); $('k-gw').textContent = 'Last gameweek: ' + o.gw_points + ' pts';
+  $('k-val').textContent = '£' + p1(o.value) + 'm'; $('k-bank').textContent = 'In the bank: £' + p1(o.bank) + 'm';
+  $('k-chips').textContent = o.chips_left; $('k-used').textContent = 'Used: ' + o.chips_used;
+  $('squad-rows').innerHTML = playerRows(D.squad, true);
+  $('watch-rows').innerHTML = playerRows(D.watchlist, false);
+  const all = [...D.squad.map((r) => ({ ...r, list: 'Your squad' })), ...D.watchlist.map((r) => ({ ...r, list: 'Watchlist' }))];
+  const al = all.filter((r) => r.price_signal && r.price_signal !== 'Stable').sort((a, b) => Math.abs(b.proj_tonight || 0) - Math.abs(a.proj_tonight || 0));
+  $('alert-rows').innerHTML = al.length ? al.map((a) => `<tr><td>${esc(a.name)}</td><td>${esc(a.team)}</td><td>${esc(a.list)}</td><td class="n">${p1(a.price)}</td><td class="n">${pc(a.progress)}</td><td class="n">${pc(a.proj_tonight)}</td><td class="n">${pc(a.proj_tomorrow)}</td><td><span class="${sigCls(a.price_signal)}">${esc(a.price_signal)}</span></td><td>${esc(advice(a.list, a.price_signal))}</td></tr>`).join('') : '<tr><td colspan="9" class="muted">No squad or watchlist player is moving right now.</td></tr>';
+  const ext = Math.max(110, ...all.map((r) => Math.abs(r.proj_tonight || 0)));
+  const pos = (v) => 50 + (v / ext) * 50;
+  $('price-bars').innerHTML = all.slice().sort((a, b) => (b.proj_tonight || 0) - (a.proj_tonight || 0)).map((r) => { const v = r.proj_tonight || 0; const hot = /tonight|tomorrow/.test(r.price_signal || ''); const c = hot ? '#E90052' : r.list === 'Your squad' ? '#04F5FF' : '#00FF85'; return `<div class="bar"><span>${esc(r.name)} <span class="muted" style="font-size:13px">${esc(r.team)}</span></span><div class="track"><span class="lim" style="left:${pos(-100)}%"></span><span class="lim" style="left:${pos(100)}%"></span><i style="left:${Math.min(pos(0), pos(v))}%;width:${Math.abs(pos(v) - pos(0))}%;background:${c}"></i><span class="zero"></span></div><span class="n">${pc(v)}</span></div>`; }).join('');
+  const g0 = Math.min(...D.fixtures.map((f) => f.gw));
+  const own = new Set(D.squad.map((p) => p.team));
+  const byTeam = {}; for (const f of D.fixtures) (byTeam[f.team] = byTeam[f.team] || []).push(f);
+  const runs = Object.entries(byTeam).map(([t, fs]) => { const n6 = fs.filter((f) => f.gw < g0 + 6); return { t, fs, avg: n6.reduce((s, f) => s + f.fdr, 0) / n6.length }; }).sort((a, b) => a.avg - b.avg);
+  $('tick-head').innerHTML = '<th>Team</th><th class="n">Avg next 6</th>' + Array.from({ length: 8 }, (_, i) => `<th>GW${g0 + i}</th>`).join('');
+  $('tick-rows').innerHTML = runs.map((r) => `<tr><td style="font-weight:700;${own.has(r.t) ? 'color:#00FF85' : ''}">${esc(r.t)}</td><td class="n">${r.avg.toFixed(2)}</td>${Array.from({ length: 8 }, (_, i) => { const f = r.fs.find((x) => x.gw === g0 + i); return f ? `<td class="f f${f.fdr || 3}">${esc(f.opp)}</td>` : '<td class="f">–</td>'; }).join('')}</tr>`).join('');
+  leagues();
+  $('plan-rows').innerHTML = D.plan.map((p) => `<tr><td>${esc(p.gw)}</td><td style="font-weight:700">${esc(p.move)}</td><td>${esc(p.when)}</td><td class="w">${esc(p.why)}</td></tr>`).join('');
+  $('vids').innerHTML = D.videos.map((v) => `<li>${/^https:\/\//.test(v.url) ? `<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.video)}</a>` : esc(v.video)} <span class="muted" style="font-size:13px">· ${esc(v.when)}</span><p>${esc(v.takeaways)}</p></li>`).join('');
+  if (tab === 'overview') charts();
+};
+
+let lastCheck = 0, loading = false;
+const loadData = async (manual) => {
+  if (loading) return; loading = true; lastCheck = Date.now();
+  const btn = $('refresh'); btn.classList.add('spin'); btn.classList.remove('done');
+  const before = D && D.updated;
+  try {
+    const d = await window.buildLive();
+    D = d; render();
+    if (manual) { btn.classList.add('done'); $('stamp').textContent = (before && before === d.updated ? 'Up to date · ' : 'Updated · ') + $('stamp').textContent; setTimeout(() => btn.classList.remove('done'), 2500); }
+  } catch (e) {
+    if (D) $('stamp').textContent = 'Could not refresh right now. ' + $('stamp').textContent;
+    else $('stamp').textContent = 'Could not reach FPL. Check PROXY in config.js, or tap refresh to try again.';
+  } finally { loading = false; btn.classList.remove('spin'); }
+};
+$('refresh').addEventListener('click', () => loadData(true));
+const autoCheck = () => { if (document.visibilityState === 'visible' && Date.now() - lastCheck > 2 * 60 * 1000) loadData(false); };
+document.addEventListener('visibilitychange', autoCheck);
+window.addEventListener('focus', autoCheck);
+setInterval(autoCheck, 5 * 60 * 1000);
+loadData(false);
+
+const chat = $('chat'), q = $('q'), send = $('send');
+const KEY = 'fpl-coach-chat-v1';
+let sample = null, busy = false, hist = [];
+try { hist = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { hist = []; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(hist.slice(-30))); } catch (e) {} };
+const md = (t) => {
+  const out = []; let list = false;
+  for (const raw of String(t).split('\n')) {
+    const l = esc(raw).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    if (/^\s*[-*•]\s+/.test(raw)) { if (!list) { out.push('<ul>'); list = true; } out.push('<li>' + l.replace(/^\s*[-*•]\s+/, '') + '</li>'); continue; }
+    if (list) { out.push('</ul>'); list = false; }
+    if (/^#{1,4}\s+/.test(raw)) out.push('<h3>' + l.replace(/^#{1,4}\s+/, '') + '</h3>'); else if (l.trim()) out.push('<p>' + l + '</p>');
+  }
+  if (list) out.push('</ul>');
+  return out.join('');
+};
+const bubble = (role, text, sources) => {
+  $('empty').hidden = true;
+  const d = document.createElement('div'); d.className = 'msg ' + role;
+  if (role === 'ai') d.innerHTML = md(text); else d.textContent = text;
+  if (sources && sources.length) {
+    const s = document.createElement('div'); s.className = 'src'; s.textContent = 'Sources: ';
+    sources.filter((x) => /^https?:\/\//.test(x.url)).slice(0, 5).forEach((x, i) => { const a = document.createElement('a'); a.href = x.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = x.title || x.url; if (i) s.append(' · '); s.append(a); });
+    d.appendChild(s);
+  }
+  chat.appendChild(d); return d;
+};
+for (const m of hist) bubble(m.role === 'user' ? 'me' : 'ai', m.content);
+
+const ctx = () => {
+  const pick = (r, squad) => { const o = { name: r.name, team: r.team, pos: r.pos, price: r.price, price_signal: r.price_signal, progress: r.progress, proj_tonight: r.proj_tonight, proj_tomorrow: r.proj_tomorrow, form: r.form, ep_next: r.ep_next, points: r.points, minutes: r.minutes, yellow_cards: r.yellow_cards, status: r.status, news: r.news }; if (squad) { o.role = r.role; o.captain = r.captain; } o.next6 = [1, 2, 3, 4, 5, 6].map((i) => `${r['fix' + i]}[${r['fdr' + i]}]`).join(', '); return o; };
+  const byTeam = {}; for (const f of D.fixtures) (byTeam[f.team] = byTeam[f.team] || []).push(`GW${f.gw} ${f.opp}[${f.fdr}]`);
+  return { updated: D.updated, team: D.overview, squad: D.squad.map((r) => pick(r, true)), watchlist: D.watchlist.map((r) => pick(r, false)), plan: D.plan, leagues: D.standings, rivals: D.rivals, fixtures_by_team: byTeam, recent_gameweeks: D.history.slice(-6), videos: D.videos,
+    notes: { free_transfers: 'Not in the public FPL data; ask the manager if it matters', prices: 'FPL Price Change Predictor %, ±100% = change expected; prices change daily at 00:00 UK (01:00 Swedish time)', fdr: 'FPL difficulty 1 easy to 5 hard; capitals = home, lower case = away', yellow_cards: '5 yellows before GW19 = 1-match ban; threshold 10 after GW19' } };
+};
+const brief = () => 'You are an expert Fantasy Premier League coach for Vladde, manager of "' + D.overview.team + '" (FPL team 5591192), talking inside his FPL dashboard. He is currently looking at the "' + (tabs.find((b) => b.dataset.t === tab) || tabs[0]).textContent + '" tab. '
+  + 'Use the JSON team data below (squad with roles and captaincy, watchlist, official FPL price-change progress and projections, fixtures with FPL difficulty in brackets, his transfer plan, mini-league standings, rival ownership, recent gameweeks and Let\'s Talk FPL video notes). '
+  + 'Give direct, practical advice with concrete player names and moves; respect FPL rules (15-man squad, 2 GK/5 DEF/5 MID/3 FWD, max 3 per club, the bank, free transfers, -4 per extra transfer). Be honest about uncertainty (injuries, rotation, team news after the data was saved) and say what to check. '
+  + 'Keep answers short: a verdict first, then up to 6 bullet points. Answer in the language the question is written in. Data saved at ' + D.updated + '.\n\nTEAM DATA:\n' + JSON.stringify(ctx());
+
+claude.use('desktop').then(async (dk) => {
+  if (!dk || !dk.install || dk.fs) return;
+  try {
+    const st = await dk.install.state();
+    const b = $('install');
+    if (st === 'available') { b.textContent = 'Install as app'; b.hidden = false; b.addEventListener('click', async () => { try { await dk.install.request(); const s2 = await dk.install.state(); if (s2 === 'installed') { b.textContent = 'Installed'; } } catch (e) {} }); }
+    else if (st === 'installed' && dk.install.open) { b.textContent = 'Open app'; b.hidden = false; b.addEventListener('click', () => { try { dk.install.open(); } catch (e) {} }); }
+  } catch (e) {}
+});
+
+claude.use('sample').then(async (s) => {
+  sample = s;
+  if (!s) { $('form').hidden = true; for (const c of document.querySelectorAll('.chip')) c.hidden = true; $('empty').innerHTML = '<strong>The AI coach is not available here</strong>Open this dashboard on claude.ai to chat with your coach.'; return; }
+  try { const lim = await s.limits(); if (lim && lim.webSearch) $('web-wrap').hidden = false; } catch (e) {}
+});
+
+const ask = async (text) => {
+  text = (text || '').trim();
+  if (busy || !text) return;
+  if (!sample) { bubble('err', 'The coach is still starting. Try again in a moment.'); return; }
+  if (!D) { bubble('err', 'Your team data has not loaded yet. Try again in a moment.'); return; }
+  busy = true; send.disabled = true;
+  hist.push({ role: 'user', content: text }); save();
+  bubble('me', text).scrollIntoView({ block: 'end' }); q.value = '';
+  const out = bubble('ai', 'Thinking…');
+  const turns = hist.slice(-12).map((m) => ({ role: m.role, content: m.content }));
+  while (turns.length && turns[0].role !== 'user') turns.shift();
+  turns[0] = { role: 'user', content: brief() + '\n\nQUESTION:\n' + turns[0].content };
+  const web = !$('web-wrap').hidden && $('web').checked;
+  try {
+    const res = await sample(turns, { cache: false, webSearch: web || undefined, onText: ({ text: t }) => { out.innerHTML = md(t); } });
+    out.remove(); bubble('ai', res.text, res.sources).scrollIntoView({ block: 'nearest' });
+    hist.push({ role: 'assistant', content: res.text }); save();
+  } catch (e) {
+    out.remove();
+    const c = e && e.code;
+    bubble('err', c === 'rate_limited' ? 'Too many questions in a short time. Wait a minute and try again.' : c === 'not_granted' ? 'Ask Claude was not allowed for this page.' : c === 'cancelled' ? 'Stopped.' : 'Something went wrong. Try again.');
+    if (e && e.text) { hist.push({ role: 'assistant', content: e.text }); save(); bubble('ai', e.text); }
+  } finally { busy = false; send.disabled = false; }
+};
+$('form').addEventListener('submit', (e) => { e.preventDefault(); ask(q.value); });
+q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(q.value); } });
+for (const c of document.querySelectorAll('.chip')) c.addEventListener('click', () => ask(c.dataset.q));
+$('clear').addEventListener('click', () => { hist = []; save(); for (const m of [...chat.querySelectorAll('.msg')]) m.remove(); $('empty').hidden = false; });
+}
+</script>
+</body>
+</html>

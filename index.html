@@ -166,8 +166,10 @@ td.f{text-align:center;font-weight:700;border-left:2px solid var(--bg);min-width
 <section class="pane" id="fixtures" hidden>
   <div class="card">
     <h2>Fixture ticker</h2>
-    <p class="muted">Every team's next eight gameweeks, easiest first over the next six. Capitals = home, lower case = away. Teams you own are in green.</p>
+    <p class="muted">Every team's next eight gameweeks. Capitals = home, lower case = away. Teams you own are in green. Sort by:</p>
+    <div class="pick" id="tick-pick"></div>
     <div class="scroll"><table><thead><tr id="tick-head"></tr></thead><tbody id="tick-rows"></tbody></table></div>
+    <p class="muted" style="font-size:14px;margin-bottom:0" id="tick-note"></p>
   </div>
 </section>
 
@@ -348,6 +350,26 @@ const leagues = () => {
   $('rival-rows').innerHTML = rv.length ? rv.map((r) => `<tr><td class="${r.type === 'Your differential' ? 'good' : 'bad'}" style="font-weight:700">${r.type === 'Your differential' ? 'Differential' : 'Threat'}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td class="n">${esc(r.rivals_owning)}/${esc(r.rivals_total)} (${esc(r.rival_ownership_pct)}%)</td><td class="n">${esc(r.rivals_captaining)}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">Rival teams are compared for VBK LIGAN and BANDYSURR only.</td></tr>';
 };
 
+// Fixture ticker with sorting. Blank weeks (no game) always sort last.
+let tickSort = 'avg';
+const ticker = () => {
+  const g0 = Math.min(...D.fixtures.map((f) => f.gw));
+  const own = new Set(D.squad.map((p) => p.team));
+  const byTeam = {}; for (const f of D.fixtures) (byTeam[f.team] = byTeam[f.team] || []).push(f);
+  const runs = Object.entries(byTeam).map(([t, fs]) => { const n6 = fs.filter((f) => f.gw < g0 + 6 && f.games); const w = fs.find((f) => f.gw === g0) || {}; return { t, fs, avg: n6.length ? n6.reduce((s, f) => s + f.fdr, 0) / n6.length : 9, xg: w.xg, xga: w.xga, cs: w.cs }; });
+  const last = (v, dir) => (v == null ? Infinity : dir * v);
+  const S = { team: ['Team A–Z', (a, b) => a.t.localeCompare(b.t)], avg: ['Easiest next 6', (a, b) => a.avg - b.avg || a.t.localeCompare(b.t)], xg: [`xG GW${g0}`, (a, b) => last(a.xg, -1) - last(b.xg, -1) || a.t.localeCompare(b.t)], cs: [`Clean sheet GW${g0}`, (a, b) => last(a.cs, -1) - last(b.cs, -1) || a.t.localeCompare(b.t)] };
+  runs.sort(S[tickSort][1]);
+  $('tick-pick').innerHTML = Object.entries(S).map(([k, [label]]) => `<button type="button" aria-pressed="${k === tickSort}" data-s="${k}">${esc(label)}</button>`).join('');
+  for (const b of $('tick-pick').querySelectorAll('button')) b.addEventListener('click', () => { tickSort = b.dataset.s; ticker(); });
+  const hd = (k, label) => `<th class="n"${k === tickSort ? ' style="color:var(--cyan)"' : ''}>${label}</th>`;
+  $('tick-head').innerHTML = `<th${tickSort === 'team' ? ' style="color:var(--cyan)"' : ''}>Team</th>` + hd('avg', 'Avg next 6') + hd('xg', `xG GW${g0}`) + hd('xga', `xGA GW${g0}`) + hd('cs', `CS GW${g0}`) + Array.from({ length: 8 }, (_, i) => `<th>GW${g0 + i}</th>`).join('');
+  const num = (v, d) => (v == null ? '–' : v.toFixed(d));
+  const csCls = (v) => (v == null ? '' : v >= 35 ? 'good' : v < 20 ? 'bad' : '');
+  $('tick-rows').innerHTML = runs.map((r) => `<tr><td style="font-weight:700;${own.has(r.t) ? 'color:#00FF85' : ''}">${esc(r.t)}</td><td class="n">${r.avg === 9 ? '–' : r.avg.toFixed(2)}</td><td class="n">${num(r.xg, 2)}</td><td class="n">${num(r.xga, 2)}</td><td class="n ${csCls(r.cs)}">${r.cs == null ? '–' : r.cs + '%'}</td>${Array.from({ length: 8 }, (_, i) => { const f = r.fs.find((x) => x.gw === g0 + i); return f && f.games ? `<td class="f f${f.fdr || 3}">${esc(f.opp)}</td>` : '<td class="f">–</td>'; }).join('')}</tr>`).join('');
+  $('tick-note').textContent = `xG = goals the team is expected to score in GW${g0}, xGA = goals expected against it, CS = chance of a clean sheet. These are Claude's estimates from FPL's own season xG data (each team's attack against the opponent's defence, with home advantage), not bookmaker odds. In a double gameweek, xG and xGA are added up and CS is the chance of at least one clean sheet. Avg next 6 = FPL difficulty 1 (easy) to 5 (hard), blank weeks left out.`;
+};
+
 const advice = (list, s) => {
   const up = /ris/i.test(s), tonight = /tonight/.test(s), tomorrow = /tomorrow/.test(s);
   if (list === 'Your squad') return up ? 'Rising: good for your team value' : tonight ? 'Selling soon? Sell before 01:00 tonight' : tomorrow ? 'Selling soon? Do it by tomorrow evening' : 'Close to a fall: check again tomorrow';
@@ -374,12 +396,7 @@ const render = () => {
   const ext = Math.max(110, ...all.map((r) => Math.abs(r.proj_tonight || 0)));
   const pos = (v) => 50 + (v / ext) * 50;
   $('price-bars').innerHTML = all.slice().sort((a, b) => (b.proj_tonight || 0) - (a.proj_tonight || 0)).map((r) => { const v = r.proj_tonight || 0; const hot = /tonight|tomorrow/.test(r.price_signal || ''); const c = hot ? '#E90052' : r.list === 'Your squad' ? '#04F5FF' : '#00FF85'; return `<div class="bar"><span>${esc(r.name)} <span class="muted" style="font-size:13px">${esc(r.team)}</span></span><div class="track"><span class="lim" style="left:${pos(-100)}%"></span><span class="lim" style="left:${pos(100)}%"></span><i style="left:${Math.min(pos(0), pos(v))}%;width:${Math.abs(pos(v) - pos(0))}%;background:${c}"></i><span class="zero"></span></div><span class="n">${pc(v)}</span></div>`; }).join('');
-  const g0 = Math.min(...D.fixtures.map((f) => f.gw));
-  const own = new Set(D.squad.map((p) => p.team));
-  const byTeam = {}; for (const f of D.fixtures) (byTeam[f.team] = byTeam[f.team] || []).push(f);
-  const runs = Object.entries(byTeam).map(([t, fs]) => { const n6 = fs.filter((f) => f.gw < g0 + 6); return { t, fs, avg: n6.reduce((s, f) => s + f.fdr, 0) / n6.length }; }).sort((a, b) => a.avg - b.avg);
-  $('tick-head').innerHTML = '<th>Team</th><th class="n">Avg next 6</th>' + Array.from({ length: 8 }, (_, i) => `<th>GW${g0 + i}</th>`).join('');
-  $('tick-rows').innerHTML = runs.map((r) => `<tr><td style="font-weight:700;${own.has(r.t) ? 'color:#00FF85' : ''}">${esc(r.t)}</td><td class="n">${r.avg.toFixed(2)}</td>${Array.from({ length: 8 }, (_, i) => { const f = r.fs.find((x) => x.gw === g0 + i); return f ? `<td class="f f${f.fdr || 3}">${esc(f.opp)}</td>` : '<td class="f">–</td>'; }).join('')}</tr>`).join('');
+  ticker();
   leagues();
   $('plan-rows').innerHTML = D.plan.map((p) => `<tr><td>${esc(p.gw)}</td><td style="font-weight:700">${esc(p.move)}</td><td>${esc(p.when)}</td><td class="w">${esc(p.why)}</td></tr>`).join('');
   $('vids').innerHTML = D.videos.map((v) => `<li>${/^https:\/\//.test(v.url) ? `<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.video)}</a>` : esc(v.video)} <span class="muted" style="font-size:13px">· ${esc(v.when)}</span><p>${esc(v.takeaways)}</p></li>`).join('');

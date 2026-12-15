@@ -47,7 +47,26 @@ window.buildLive = async function buildLive() {
   const LO = C.LEAGUES.map((l) => l[1]);
   standings.sort((a, b) => LO.indexOf(a.league) - LO.indexOf(b.league) || a.rank - b.rank);
   rivals.sort((a, b) => a.league.localeCompare(b.league) || b.rival_ownership_pct - a.rival_ownership_pct);
+  // Fixture xG and clean-sheet chance: an estimate from FPL's own season xG data (not bookmaker odds).
+  // Team attack = sum of its players' expected_goals per game; team defence = its goalkeepers' expected_goals_conceded per game.
+  // Each is pulled towards the league average by 3 games so early-season numbers don't swing too much.
+  // Expected goals in a fixture = average × (attack ÷ average) × (opponent's defence ÷ average) × home (1.1) or away (0.9).
+  // Clean-sheet chance = e^(−opponent's expected goals) (Poisson chance they score 0).
+  const played = {}, xgF = {}, xgA = {};
+  for (const f of fx) if (f.finished) for (const t of [f.team_h, f.team_a]) played[t] = (played[t] || 0) + 1;
+  for (const p of d.elements) { xgF[p.team] = (xgF[p.team] || 0) + (parseFloat(p.expected_goals) || 0); if (p.element_type === 1) xgA[p.team] = (xgA[p.team] || 0) + (parseFloat(p.expected_goals_conceded) || 0); }
+  const games = d.teams.reduce((s, t) => s + (played[t.id] || 0), 0);
+  const avg = games ? d.teams.reduce((s, t) => s + (xgF[t.id] || 0), 0) / games : 1.35;
+  const rate = (sum, t) => ((sum[t] || 0) + 3 * avg) / ((played[t] || 0) + 3);
+  const xgIn = (team, opp, home) => avg * (rate(xgF, team) / avg) * (rate(xgA, opp) / avg) * (home ? 1.1 : 0.9);
+  const r2 = (x) => Math.round(x * 100) / 100;
   const fixtures = [];
-  for (const t of d.teams) for (let g = N; g < N + 8; g++) { const fs = fx.filter((f) => f.event === g && (f.team_h === t.id || f.team_a === t.id)); fixtures.push({ team: t.short_name, gw: g, opp: fs.map((f) => f.team_h === t.id ? T[f.team_a] + '(H)' : T[f.team_h].toLowerCase() + '(A)').join('+') || '-', fdr: fs.length ? Math.max(...fs.map((f) => f.team_h === t.id ? f.team_h_difficulty : f.team_a_difficulty)) : 0, games: fs.length }); }
+  for (const t of d.teams) for (let g = N; g < N + 8; g++) {
+    const fs = fx.filter((f) => f.event === g && (f.team_h === t.id || f.team_a === t.id));
+    const m = fs.map((f) => { const home = f.team_h === t.id, o = home ? f.team_a : f.team_h; return { xg: xgIn(t.id, o, home), xga: xgIn(o, t.id, !home) }; });
+    // Two games in a week: xG and xGA are added up; the clean-sheet figure is the chance of at least one.
+    fixtures.push({ team: t.short_name, gw: g, opp: fs.map((f) => f.team_h === t.id ? T[f.team_a] + '(H)' : T[f.team_h].toLowerCase() + '(A)').join('+') || '-', fdr: fs.length ? Math.max(...fs.map((f) => f.team_h === t.id ? f.team_h_difficulty : f.team_a_difficulty)) : 0, games: fs.length,
+      xg: m.length ? r2(m.reduce((s, x) => s + x.xg, 0)) : null, xga: m.length ? r2(m.reduce((s, x) => s + x.xga, 0)) : null, cs: m.length ? Math.round(100 * (1 - m.reduce((s, x) => s * (1 - Math.exp(-x.xga)), 1))) : null });
+  }
   return { updated: new Date().toISOString(), overview, squad, watchlist, history, standings, rivals, fixtures, plan: extra.plan || [], videos: extra.videos || [] };
 };

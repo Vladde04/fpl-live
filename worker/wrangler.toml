@@ -5,3 +5,12 @@ compatibility_date = "2026-12-01"
 [vars]
 # Only this site may use the proxy from a browser (GitHub Pages origin, no path).
 ALLOWED_ORIGIN = "https://vladde04.github.io"
+# AI coach. The model and the most questions per day (Swedish date). Secrets ANTHROPIC_API_KEY and
+# COACH_PASS are set in the Cloudflare dashboard (Worker → Settings → Variables and Secrets), never here.
+COACH_MODEL = "claude-opus-5-5"
+COACH_DAILY_LIMIT = "40"
+
+# Daily counters for the coach (questions asked, wrong passcodes).
+[[kv_namespaces]]
+binding = "COACH_KV"
+id = "0f91eb5c821e4832ad6de0abee397def"

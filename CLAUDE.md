@@ -11,7 +11,14 @@ It is the live version of a dashboard first built inside Claude, which only upda
   - `index.html`: the dashboard (Matchday dark design, Barlow font, purple #37003C, cyan #04F5FF, green #00FF85, pink #E90052). It refreshes on open, when you come back to it, every 5 minutes and with the round button top right.
   - `plan.json`: the transfer plan and video notes, edited by hand.
   - `manifest.json` and `icon.png` let it be added to the iPhone Home Screen as an app.
-- The AI coach tab only works inside Claude. Here it shows a note instead.
+- AI coach: inside Claude it uses Claude's own `sample` feature. Elsewhere (GitHub Pages) it calls the Worker's `POST /coach`, which calls the Anthropic API with the official SDK (`@anthropic-ai/sdk`, model `COACH_MODEL` in `wrangler.toml`, default Claude Opus 5.5), streams the answer back as JSON lines, and can use web search.
+  - Secrets `ANTHROPIC_API_KEY` and `COACH_PASS` live only in Cloudflare (Worker → Settings → Variables and Secrets). The site sends the passcode in the `X-Coach-Pass` header and keeps it in the browser's localStorage.
+  - KV namespace `COACH_KV` holds daily counters: questions (`COACH_DAILY_LIMIT`, default 40) and wrong passcodes (locks after 5 until midnight, Swedish time). Only the `ALLOWED_ORIGIN` site may call `/coach`.
+  - The Worker now has npm dependencies: run `npm install` in `worker/` before `wrangler deploy`.
+
+## Live addresses
+- Site: https://vladde04.github.io/fpl-live/ (GitHub Pages serves the `gh-pages` branch, which is `site/` split out with `git subtree split --prefix site -b gh-pages`).
+- Worker: https://fpl-proxy.vladde-fpl.workers.dev (Cloudflare account 37a480ead1bcd9ddac61f6b6129a72a2).
 
 ## Price data
 Price signals come from FPL's own Price Change Predictor fields in bootstrap-static: `price_change_percent`, `price_change_projections` (offset 0 = tonight, 1 = tomorrow; ±100% means a change is expected), `price_change_locked_until` and `price_change_calibrating`. Prices change at 00:00 UK time (01:00 Swedish time).
@@ -30,5 +37,5 @@ Price signals come from FPL's own Price Change Predictor fields in bootstrap-sta
 
 ## Rules
 - Read-only toward FPL: never add endpoints that log in, make transfers or change the team.
-- Don't commit secrets. Nothing here needs a key. If an AI coach is added later, keep the Anthropic API key as a Worker secret (`wrangler secret put`), never in the site.
+- Don't commit secrets. The only keys are the coach's Worker secrets (`ANTHROPIC_API_KEY`, `COACH_PASS`): set them in the Cloudflare dashboard or with `wrangler secret put`, never in the site or the repo.
 - Keep the design consistent with the existing page.

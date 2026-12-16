@@ -668,7 +668,7 @@ const ask = async (text) => {
   busy = true; send.disabled = true;
   hist.push({ role: 'user', content: text }); save();
   bubble('me', text).scrollIntoView({ block: 'end' }); q.value = '';
-  const out = bubble('ai', 'Thinking…');
+  const out = bubble('ai', sample === workerSample ? 'Thinking… (the free coach can take up to a minute)' : 'Thinking…');
   const turns = hist.slice(-12).map((m) => ({ role: m.role, content: m.content }));
   while (turns.length && turns[0].role !== 'user') turns.shift();
   turns[0] = { role: 'user', content: brief() + '\n\nQUESTION:\n' + turns[0].content };

@@ -14,6 +14,7 @@ It is the live version of a dashboard first built inside Claude, which only upda
 - AI coach: inside Claude it uses Claude's own `sample` feature. Elsewhere (GitHub Pages) it calls the Worker's `POST /coach`, which calls the Anthropic API with the official SDK (`@anthropic-ai/sdk`, model `COACH_MODEL` in `wrangler.toml`, default Claude Opus 5.5), streams the answer back as JSON lines, and can use web search.
   - Secrets `ANTHROPIC_API_KEY` and `COACH_PASS` live only in Cloudflare (Worker → Settings → Variables and Secrets). The site sends the passcode in the `X-Coach-Pass` header and keeps it in the browser's localStorage.
   - KV namespace `COACH_KV` holds daily counters: questions (`COACH_DAILY_LIMIT`, default 40) and wrong passcodes (locks after 5 until midnight, Swedish time). Only the `ALLOWED_ORIGIN` site may call `/coach`.
+  - Free mode (the default): without those two secrets the Worker uses Cloudflare Workers AI through the `AI` binding (`COACH_FREE_MODEL`, default Gemma 4 26B), with no key, no passcode and no web search. Free plan: 10,000 neurons a day (about 55 questions), capped by `COACH_FREE_LIMIT`. `GET /coach` tells the site which engine runs (`{engine, pass, web}`). Adding both secrets switches the coach to Claude.
   - The Worker now has npm dependencies: run `npm install` in `worker/` before `wrangler deploy`.
 
 ## Live addresses

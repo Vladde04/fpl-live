@@ -156,7 +156,8 @@ const FREE_SYSTEM = "You are an expert Fantasy Premier League coach inside the m
   + "Never invent fixtures, prices, injuries, stats or news that are not in the data; if something is not there, say so and say what to check. "
   + "Read the data carefully: only players under \"squad\" are owned; \"watchlist\" players are NOT owned. Fixtures list the opponent with home in CAPITALS and away in lower case. "
   + "Budget rule: a points hit (-4) NEVER gives money and never fixes a budget gap. Money = bank + selling price of the player going out. If that is less than the new player's price, the only fixes are a cheaper target or also downgrading another player (a second transfer, which costs -4 if it is not free). Show the sums. "
-  + "Before answering, check every player, fixture and number you mention against the data. You cannot browse the web. Follow the format asked for in the first message, use Markdown bullet points and **bold**, no tables.";
+  + "Free transfers are NOT in the data: never assume a hit; write \"if you have 2 free transfers…\" or ask. "
+  + "Before answering, check every player, fixture and number you mention against the data. You cannot browse the web. Follow the format asked for in the first message, use Markdown bullet points and **bold**, no tables, no LaTeX (write arrows as →).";
 
 // The free coach: Workers AI (env.AI), streamed back in the same JSON-lines format as the Claude coach.
 async function freeCoach(request, env, ctx, cors) {

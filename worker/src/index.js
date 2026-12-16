@@ -40,10 +40,22 @@ export default {
     const key = new Request("https://fpl-cache" + path, { method: "GET" });
     let res = await cache.match(key);
     if (!res) {
-      const up = await fetch(FPL + path, { headers: { "User-Agent": "Mozilla/5.0 (FPL dashboard proxy)", "Accept": "application/json" } });
-      if (!up.ok) return new Response(JSON.stringify({ error: "FPL answered " + up.status }), { status: 502, headers: { ...cors, "Content-Type": "application/json" } });
-      res = new Response(await up.arrayBuffer(), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=" + ttl(path) } });
-      ctx.waitUntil(cache.put(key, res.clone()));
+      // Try FPL twice; if it still fails, serve the last good copy (kept a day) instead of an error.
+      const staleKey = new Request("https://fpl-stale" + path, { method: "GET" });
+      let up = null, why = "";
+      for (let i = 0; i < 2 && !(up && up.ok); i++) {
+        try { up = await fetch(FPL + path, { headers: { "User-Agent": "Mozilla/5.0 (FPL dashboard proxy)", "Accept": "application/json" } }); why = "status " + up.status; }
+        catch (e) { up = null; why = String(e && e.message || e); }
+      }
+      if (up && up.ok) {
+        const body = await up.arrayBuffer();
+        res = new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=" + ttl(path) } });
+        ctx.waitUntil(Promise.all([cache.put(key, res.clone()), cache.put(staleKey, new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=86400" } }))]));
+      } else {
+        console.log("FPL failed", path, why, "colo", request.cf && request.cf.colo);
+        res = await cache.match(staleKey);
+        if (!res) return new Response(JSON.stringify({ error: "FPL answered " + why }), { status: 502, headers: { ...cors, "Content-Type": "application/json" } });
+      }
     }
     const out = new Response(res.body, res);
     for (const [k, v] of Object.entries(cors)) out.headers.set(k, v);

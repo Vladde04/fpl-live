@@ -22,3 +22,7 @@ id = "0f91eb5c821e4832ad6de0abee397def"
 # Workers AI, for the free coach.
 [ai]
 binding = "AI"
+
+# Keep request logs in the Cloudflare dashboard (Worker → Observability).
+[observability]
+enabled = true

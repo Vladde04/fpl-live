@@ -6,6 +6,7 @@ window.buildLive = async function buildLive() {
     j('/bootstrap-static/'), j('/fixtures/'), j(`/entry/${ID}/`), j(`/entry/${ID}/history/`), j(`/entry/${ID}/transfers/`).catch(() => []),
     j('/stats/price-changes/').catch(() => []), fetch('plan.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({ plan: [], videos: [] })),
   ]);
+  window.FPL_RAW = { d, fx, at: Date.now() }; // reused by stats.js (Players tab and coach tools)
   const gw = entry.current_event;
   const picks = await j(`/entry/${ID}/event/${gw}/picks/`);
   const T = Object.fromEntries(d.teams.map((t) => [t.id, t.short_name]));
@@ -50,18 +51,8 @@ window.buildLive = async function buildLive() {
   const LO = C.LEAGUES.map((l) => l[1]);
   standings.sort((a, b) => LO.indexOf(a.league) - LO.indexOf(b.league) || a.rank - b.rank);
   rivals.sort((a, b) => a.league.localeCompare(b.league) || b.rival_ownership_pct - a.rival_ownership_pct);
-  // Fixture xG and clean-sheet chance: an estimate from FPL's own season xG data (not bookmaker odds).
-  // Team attack = sum of its players' expected_goals per game; team defence = its goalkeepers' expected_goals_conceded per game.
-  // Each is pulled towards the league average by 3 games so early-season numbers don't swing too much.
-  // Expected goals in a fixture = average × (attack ÷ average) × (opponent's defence ÷ average) × home (1.1) or away (0.9).
-  // Clean-sheet chance = e^(−opponent's expected goals) (Poisson chance they score 0).
-  const played = {}, xgF = {}, xgA = {};
-  for (const f of fx) if (f.finished) for (const t of [f.team_h, f.team_a]) played[t] = (played[t] || 0) + 1;
-  for (const p of d.elements) { xgF[p.team] = (xgF[p.team] || 0) + (parseFloat(p.expected_goals) || 0); if (p.element_type === 1) xgA[p.team] = (xgA[p.team] || 0) + (parseFloat(p.expected_goals_conceded) || 0); }
-  const games = d.teams.reduce((s, t) => s + (played[t.id] || 0), 0);
-  const avg = games ? d.teams.reduce((s, t) => s + (xgF[t.id] || 0), 0) / games : 1.35;
-  const rate = (sum, t) => ((sum[t] || 0) + 3 * avg) / ((played[t] || 0) + 3);
-  const xgIn = (team, opp, home) => avg * (rate(xgF, team) / avg) * (rate(xgA, opp) / avg) * (home ? 1.1 : 0.9);
+  // Fixture xG and clean-sheet chance: an estimate from FPL's own season xG data (not bookmaker odds); model in teamModel() below.
+  const xgIn = window.teamModel(d, fx).xgIn;
   const r2 = (x) => Math.round(x * 100) / 100;
   const fixtures = [];
   for (const t of d.teams) for (let g = N; g < N + 8; g++) {
@@ -72,4 +63,20 @@ window.buildLive = async function buildLive() {
       xg: m.length ? r2(m.reduce((s, x) => s + x.xg, 0)) : null, xga: m.length ? r2(m.reduce((s, x) => s + x.xga, 0)) : null, cs: m.length ? Math.round(100 * (1 - m.reduce((s, x) => s * (1 - Math.exp(-x.xga)), 1))) : null });
   }
   return { updated: new Date().toISOString(), overview, squad, watchlist, history, standings, rivals, fixtures, plan: extra.plan || [], videos: extra.videos || [] };
+};
+
+// Team strength model, shared by the Fixtures tab (live.js) and the Players tab / coach tools (stats.js).
+// Team attack = sum of its players' expected_goals per game; team defence = its goalkeepers' expected_goals_conceded per game.
+// Each is pulled towards the league average by 3 games so early-season numbers don't swing too much.
+// Expected goals in a fixture = average × (attack ÷ average) × (opponent's defence ÷ average) × home (1.1) or away (0.9).
+// Clean-sheet chance = e^(−opponent's expected goals) (Poisson chance they score 0).
+window.teamModel = function teamModel(d, fx) {
+  const played = {}, xgF = {}, xgA = {};
+  for (const f of fx) if (f.finished) for (const t of [f.team_h, f.team_a]) played[t] = (played[t] || 0) + 1;
+  for (const p of d.elements) { xgF[p.team] = (xgF[p.team] || 0) + (parseFloat(p.expected_goals) || 0); if (p.element_type === 1) xgA[p.team] = (xgA[p.team] || 0) + (parseFloat(p.expected_goals_conceded) || 0); }
+  const games = d.teams.reduce((s, t) => s + (played[t.id] || 0), 0);
+  const avg = games ? d.teams.reduce((s, t) => s + (xgF[t.id] || 0), 0) / games : 1.35;
+  const rate = (sum, t) => ((sum[t] || 0) + 3 * avg) / ((played[t] || 0) + 3);
+  const xgIn = (team, opp, home) => avg * (rate(xgF, team) / avg) * (rate(xgA, opp) / avg) * (home ? 1.1 : 0.9);
+  return { avg, xgIn };
 };

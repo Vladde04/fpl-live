@@ -60,6 +60,14 @@
  "videos": [
   {
    "order": 1,
+   "channel": "FPL Mate",
+   "video": "FPL GW16 Transfer Tips – Top Picks Tier List",
+   "url": "https://youtu.be/epddPz7yqFY",
+   "when": "GW16 week",
+   "takeaways": "Triple Captain Haaland v Hull now. Forward buys: Haaland, Calvert-Lewin, Thiago (would be No. 1 if not for 4 yellows and price). Midfield buys: Groß (top pick, keep faith), Gibbs-White, Tavernier; Rogers and Ødegaard only monitor (Ødegaard loses penalties and set pieces when Saka returns). Defence buys: De Cuyper (4 yellows), Muharemović, Gabriel; Hill, Silva, Vušković fine too, Hill over Silva if buying new. Keep: Wirtz, Van Dijk, Gabriel, Raya. Sell: Konsa, Hall, McBurnie, Mbeumo, Bruno, Cunha, Leno. Isak, Barnes and Van Hecke are monitor, not must-sells. Avoid Mateta, Neto, Potter, Kinsky, Saliba."
+  },
+  {
+   "order": 2,
    "video": "FPL GW16 Transfer Tips (Ødegaard IN?)",
    "url": "https://youtu.be/HCWKcu1O1SY",
    "when": "GW16 week",
@@ -67,7 +75,7 @@
    "channel": "Let's Talk FPL"
   },
   {
-   "order": 2,
+   "order": 3,
    "video": "FPL GW16 Early Thoughts (Rogers AND Palmer IN?)",
    "url": "https://youtu.be/TkmZGYHHmqo",
    "when": "GW16 week",
@@ -75,7 +83,7 @@
    "channel": "Let's Talk FPL"
   },
   {
-   "order": 3,
+   "order": 4,
    "video": "FPL GW15 Final Thoughts (Van Dijk update, sell Konsa?)",
    "url": "https://youtu.be/7VDx9SpfoZY",
    "when": "Before GW15",

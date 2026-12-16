@@ -10,9 +10,9 @@ ALLOWED_ORIGIN = "https://vladde04.github.io"
 COACH_MODEL = "claude-opus-5-5"
 COACH_DAILY_LIMIT = "40"
 # Free coach, used when the two secrets above are not set: Cloudflare Workers AI, no key or passcode needed.
-# Free plan: 10,000 "neurons" a day, about 55 questions with this model; past that it just stops until 01:00.
+# Free plan: 10,000 "neurons" a day, about 25-30 questions with lookups; past that it just stops until 01:00.
 COACH_FREE_MODEL = "@cf/google/gemma-4-26b-a4b-it"
-COACH_FREE_LIMIT = "40"
+COACH_FREE_LIMIT = "25"
 
 # Daily counters for the coach (questions asked, wrong passcodes).
 [[kv_namespaces]]

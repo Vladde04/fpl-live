@@ -140,75 +140,64 @@ async function coach(request, env, ctx, cors, origin) {
   return new Response(readable, { headers: { ...cors, "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" } });
 }
 
-// Reads and checks {messages}: 1-13 turns, strictly user/assistant/user…, ending with the user.
-const readTurns = async (request) => {
-  let body;
-  try { const raw = await request.text(); if (raw.length > 400000) return null; body = JSON.parse(raw); } catch { return null; }
-  const msgs = Array.isArray(body && body.messages) ? body.messages : [];
-  const valid = msgs.length > 0 && msgs.length <= 13 && msgs.at(-1).role === "user"
-    && msgs.every((m, i) => m && m.role === (i % 2 ? "assistant" : "user") && typeof m.content === "string" && m.content.length > 0);
-  return valid ? msgs.map((m) => ({ role: m.role, content: m.content })) : null;
-};
-
 const FREE_SYSTEM = "You are an expert Fantasy Premier League coach inside the manager's own dashboard. "
   + "The first message holds TEAM DATA as JSON, saved minutes ago from the official FPL API. It is the 2026/27 season: "
   + "trust the data over your memory, because clubs, promoted teams, players' clubs, prices and fixtures differ from what you may remember. "
   + "Never invent fixtures, prices, injuries, stats or news that are not in the data; if something is not there, say so and say what to check. "
   + "Read the data carefully: only players under \"squad\" are owned; \"watchlist\" players are NOT owned. Fixtures list the opponent with home in CAPITALS and away in lower case. "
   + "Budget rule: a points hit (-4) NEVER gives money and never fixes a budget gap. Money = bank + selling price of the player going out. If that is less than the new player's price, the only fixes are a cheaper target or also downgrading another player (a second transfer, which costs -4 if it is not free). Show the sums. "
+  + "You have tools that see ALL players and teams, not just the dashboard: use search_players for any \"best/who should I buy\" question, get_players to compare named players on the same stats, and team_projections for fixtures. Look things up before you recommend anyone outside TEAM DATA. "
   + "Free transfers are NOT in the data: never assume a hit; write \"if you have 2 free transfers…\" or ask. "
   + "Before answering, check every player, fixture and number you mention against the data. You cannot browse the web. Follow the format asked for in the first message, use Markdown bullet points and **bold**, no tables, no LaTeX (write arrows as →).";
 
-// The free coach: Workers AI (env.AI), streamed back in the same JSON-lines format as the Claude coach.
+// Checks the free coach's conversation: user/assistant/tool turns (assistant turns may carry tool_calls), at most 40.
+const readFree = async (request) => {
+  let body;
+  try { const raw = await request.text(); if (raw.length > 500000) return null; body = JSON.parse(raw); } catch { return null; }
+  const msgs = Array.isArray(body && body.messages) ? body.messages : [];
+  const str = (v) => typeof v === "string";
+  const ok = msgs.length > 0 && msgs.length <= 40 && msgs[0].role === "user" && msgs.every((m) => m && (
+    (m.role === "user" && str(m.content) && m.content) ||
+    (m.role === "assistant" && str(m.content) && (m.content || Array.isArray(m.tool_calls))) ||
+    (m.role === "tool" && str(m.content) && str(m.tool_call_id))));
+  const tools = body.tools;
+  if (!ok || (tools != null && (!Array.isArray(tools) || tools.length > 6 || JSON.stringify(tools).length > 20000))) return null;
+  return {
+    messages: msgs.map((m) => m.role === "tool" ? { role: "tool", tool_call_id: m.tool_call_id, content: m.content }
+      : m.role === "assistant" && Array.isArray(m.tool_calls) ? { role: "assistant", content: m.content, tool_calls: m.tool_calls.slice(0, 6).map((c) => ({ id: String(c.id), type: "function", function: { name: String(c.function && c.function.name), arguments: String(c.function && c.function.arguments) } })) }
+      : { role: m.role, content: m.content }),
+    tools, newQuestion: msgs.at(-1).role === "user",
+  };
+};
+
+// The free coach: Workers AI (env.AI). One model call per request: the site runs any tools it asks for (search all
+// players, team projections) on its own copy of the FPL data and calls again with the results.
+// Answers {t:"tools", calls:[{id, name, arguments}], content} or {t:"done", text} or {t:"error", code}.
 async function freeCoach(request, env, ctx, cors) {
   const day = today(), useKey = "free:" + day;
-  const limit = Number(env.COACH_FREE_LIMIT) || 30, used = Number(await env.COACH_KV.get(useKey)) || 0;
-  if (used >= limit) return json({ error: "daily_limit", limit }, 429, cors);
-  const msgs = await readTurns(request);
-  if (!msgs) return json({ error: "bad_request" }, 400, cors);
-  await env.COACH_KV.put(useKey, String(used + 1), { expirationTtl: 172800 });
-
-  const { readable, writable } = new TransformStream();
-  const out = writable.getWriter(), enc = new TextEncoder();
-  const send = (o) => out.write(enc.encode(JSON.stringify(o) + "\n"));
-  const run = async () => {
-    let text = "", stop = null;
-    try {
-      const stream = await env.AI.run(env.COACH_FREE_MODEL || "@cf/google/gemma-4-26b-a4b-it", {
-        messages: [{ role: "system", content: FREE_SYSTEM }, ...msgs],
-        max_tokens: 8000, stream: true,
-      });
-      // Server-sent events: "data: {...}" lines. Only the answer is passed on, not the model's reasoning.
-      const rd = stream.getReader(), dec = new TextDecoder();
-      let buf = "";
-      for (;;) {
-        const { value, done } = await rd.read();
-        if (value) buf += dec.decode(value, { stream: true });
-        let i;
-        while ((i = buf.indexOf("\n")) >= 0) {
-          const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
-          if (!line.startsWith("data:")) continue;
-          const data = line.slice(5).trim();
-          if (data === "[DONE]") continue;
-          let m; try { m = JSON.parse(data); } catch { continue; }
-          const c = m.choices && m.choices[0];
-          const d = c ? c.delta && c.delta.content : m.response;
-          if (c && c.finish_reason) stop = c.finish_reason;
-          if (d) { text += d; await send({ t: "text", d }); }
-        }
-        if (done) break;
-      }
-      if (!text) throw new Error("empty answer");
-      await send({ t: "done", text, stop, sources: [] });
-    } catch (e) {
-      const msg = String((e && e.message) || e);
-      const code = /neuron|allocation|quota|limit|4006|3036/i.test(msg) ? "free_quota" : /rate|capacity|3040/i.test(msg) ? "rate_limited" : "error";
-      console.log("free coach error", msg);
-      await send({ t: "error", code, text });
-    } finally {
-      await out.close();
-    }
-  };
-  ctx.waitUntil(run());
-  return new Response(readable, { headers: { ...cors, "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" } });
+  const limit = Number(env.COACH_FREE_LIMIT) || 25, used = Number(await env.COACH_KV.get(useKey)) || 0;
+  const req = await readFree(request);
+  if (!req) return json({ error: "bad_request" }, 400, cors);
+  // Only a new question counts against the daily cap, not the tool rounds after it.
+  if (req.newQuestion) {
+    if (used >= limit) return json({ error: "daily_limit", limit }, 429, cors);
+    await env.COACH_KV.put(useKey, String(used + 1), { expirationTtl: 172800 });
+  }
+  try {
+    const r = await env.AI.run(env.COACH_FREE_MODEL || "@cf/google/gemma-4-26b-a4b-it", {
+      messages: [{ role: "system", content: FREE_SYSTEM }, ...req.messages],
+      ...(req.tools ? { tools: req.tools } : {}), max_tokens: 8000,
+    });
+    const msg = (r.choices && r.choices[0] && r.choices[0].message) || { content: r.response, tool_calls: r.tool_calls };
+    const calls = (msg.tool_calls || []).map((c) => ({ id: c.id || crypto.randomUUID(), name: c.function ? c.function.name : c.name,
+      arguments: c.function ? c.function.arguments : JSON.stringify(c.arguments || {}) }));
+    if (calls.length) return json({ t: "tools", calls, content: msg.content || "" }, 200, cors);
+    if (!msg.content) throw new Error("empty answer");
+    return json({ t: "done", text: msg.content }, 200, cors);
+  } catch (e) {
+    const m = String((e && e.message) || e);
+    console.log("free coach error", m);
+    const code = /neuron|allocation|quota|4006|3036/i.test(m) ? "free_quota" : /rate|capacity|3040/i.test(m) ? "rate_limited" : "error";
+    return json({ t: "error", code }, 200, cors);
+  }
 }

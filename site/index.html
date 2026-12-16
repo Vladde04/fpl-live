@@ -14,7 +14,7 @@
 <script>
 // Load the settings and data code fresh on every open. GitHub Pages lets browsers keep files for 10 minutes,
 // so a plain <script src> could keep an old Worker address (PROXY) after config.js changes.
-window.FPL_READY = ['config.js', 'live.js'].reduce((p, f) => p.then(() => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f + '?v=' + Date.now(); s.onload = ok; s.onerror = () => no(new Error(f)); document.head.appendChild(s); })), Promise.resolve());
+window.FPL_READY = ['config.js', 'live.js', 'stats.js'].reduce((p, f) => p.then(() => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f + '?v=' + Date.now(); s.onload = ok; s.onerror = () => no(new Error(f)); document.head.appendChild(s); })), Promise.resolve());
 </script>
 <meta name="claude:search" content="An all-in-one Fantasy Premier League dashboard for one team with a built-in AI coach. It shows the deadline countdown, rank and points, the squad with fixtures, official price-change progress, a fixture ticker, a watchlist, mini-league standings and a transfer plan, and lets you chat with Claude about strategy. Dark FPL purple with cyan and green, like a matchday app.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -93,6 +93,7 @@ h1 b{color:var(--green)}
   <button class="tab" role="tab" data-t="prices">Price watch</button>
   <button class="tab" role="tab" data-t="fixtures">Fixtures</button>
   <button class="tab" role="tab" data-t="watch">Watchlist</button>
+  <button class="tab" role="tab" data-t="players">Players</button>
   <button class="tab" role="tab" data-t="leagues">Mini-leagues</button>
   <button class="tab" role="tab" data-t="plan">Plan &amp; videos</button>
   <button class="tab ai" role="tab" data-t="coach">AI coach</button>
@@ -247,6 +248,40 @@ td.f{text-align:center;font-weight:700;border-left:2px solid var(--bg);min-width
 .pick button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--soft);cursor:pointer;font-weight:600}
 .pick button[aria-pressed=true]{background:var(--cyan);color:var(--bg);border-color:var(--cyan)}
 </style>
+<style>
+.pf{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.pf input[type=search],.pf select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--deep);color:#fff;padding:0 12px;font:inherit}
+.pf input[type=search]{flex:1;min-width:180px}
+.pf label{display:flex;align-items:center;gap:6px;color:var(--lav)}
+.pf .seg button{min-width:52px}
+.tr{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.tr.up{background:rgba(0,255,133,.16);color:var(--green)}.tr.down{background:rgba(233,0,82,.2);color:#ff6b9a}.tr.min{background:rgba(255,255,255,.1);color:var(--lav)}
+#ps-rows .seq{display:block;color:var(--lav);font-size:12px;font-weight:400}
+#ps-rows td.mine{color:var(--green)}
+</style>
+<section class="pane" id="players" hidden>
+  <div class="card">
+    <h2>All players</h2>
+    <p class="muted">Every player in FPL: season stats, the last 6 gameweeks and the next 6 fixtures. Your players are in green. The AI coach searches the same data.</p>
+    <div class="pf">
+      <input id="ps-q" type="search" placeholder="Search a player" aria-label="Search a player" autocomplete="off">
+      <div class="pick seg" id="ps-pos" style="margin:0"><button type="button" data-p="" aria-pressed="true">All</button><button type="button" data-p="GK" aria-pressed="false">GK</button><button type="button" data-p="DEF" aria-pressed="false">DEF</button><button type="button" data-p="MID" aria-pressed="false">MID</button><button type="button" data-p="FWD" aria-pressed="false">FWD</button></div>
+      <label>Max £m <select id="ps-max"><option value="">Any</option></select></label>
+      <label><input type="checkbox" id="ps-fit" checked> Fit and playing</label>
+    </div>
+    <p class="muted" style="margin:0 0 6px">Sort by:</p>
+    <div class="pick" id="ps-sort"></div>
+    <div class="scroll"><table><thead><tr><th>Player</th><th>Team</th><th class="n">£m</th><th class="n">Own</th><th class="n">xPts</th><th class="n">Pts</th><th class="n">Last 6</th><th class="n">Mins 6</th><th class="n">xGI/90 6</th><th class="n">DC/90</th><th>Trend</th><th>Next</th><th>+1</th><th>+2</th><th>+3</th><th>+4</th><th>+5</th></tr></thead><tbody id="ps-rows"><tr><td colspan="17" class="muted">Loading all players…</td></tr></tbody></table></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px"><span class="muted" id="ps-count"></span><button class="ghost" type="button" id="ps-more">Show more</button></div>
+    <p class="muted" style="font-size:14px;margin-bottom:0">Last 6 = points in the last 6 finished gameweeks (week by week under the name). xGI/90 = expected goals + assists per 90 minutes over those weeks. DC/90 = defensive contributions per 90 this season. Trend compares the last 6 weeks with the season: points plus xGI (attackers) or defensive contributions (defenders). "Fit and playing" hides injured, doubtful and players with under 90 minutes in the last 6.</p>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h2>Team projections: next 6 gameweeks</h2>
+    <p class="muted">Projected goals for (xG) and against (xGA) and clean-sheet chance in each game, from the same model as the Fixtures tab. Exp. CS = expected clean sheets over the 6 weeks.</p>
+    <div class="pick" id="tp-sort"><button type="button" data-s="defence" aria-pressed="true">Best defences</button><button type="button" data-s="attack" aria-pressed="false">Best attacks</button></div>
+    <div class="scroll"><table><thead><tr id="tp-head"></tr></thead><tbody id="tp-rows"></tbody></table></div>
+  </div>
+</section>
 <section class="pane" id="leagues" hidden>
   <div class="pick" id="league-pick"></div>
   <div class="two" style="margin-top:0">
@@ -346,6 +381,7 @@ const show = (t) => {
   for (const b of tabs) b.setAttribute('aria-selected', String(b.dataset.t === t));
   for (const s of document.querySelectorAll('.pane')) s.hidden = s.id !== t;
   if (D && t === 'overview') charts();
+  if (D && t === 'players') players();
 };
 for (const b of tabs) b.addEventListener('click', () => { if (location.hash !== '#' + b.dataset.t) location.hash = b.dataset.t; else show(b.dataset.t); });
 addEventListener('hashchange', () => show(location.hash.slice(1)));
@@ -480,6 +516,46 @@ const squadPitch = () => {
 };
 for (const b of $('sq-view').querySelectorAll('button')) b.addEventListener('click', () => { sqView = b.dataset.v; try { localStorage.setItem('sqView', sqView); } catch {} if (D) squadPitch(); });
 
+// Players tab: every FPL player from stats.js, loaded the first time it's needed and refreshed after 15 minutes.
+let S = null, sLoad = null;
+const getStats = () => {
+  if (S && Date.now() - S.t < 15 * 60e3) return Promise.resolve(S);
+  return sLoad || (sLoad = window.FPL_READY.then(() => window.buildStats()).then((x) => { x.t = Date.now(); S = x; sLoad = null; return x; }).catch((e) => { sLoad = null; throw e; }));
+};
+const ps = { q: '', pos: '', max: '', fit: true, sort: 'xpts', n: 40 }, tp = { sort: 'defence' };
+const trendPill = (t) => `<span class="tr ${t === 'Rising' ? 'up' : t === 'Fading' ? 'down' : t === 'Minutes falling' ? 'min' : ''}">${t === 'Rising' ? '▲ ' : t === 'Fading' ? '▼ ' : ''}${esc(t)}</span>`;
+const players = async () => {
+  try { await getStats(); } catch (e) { $('ps-rows').innerHTML = '<tr><td colspan="17" class="bad">Could not load the player data. Pull to refresh or try again.</td></tr>'; return; }
+  const mine = new Set(D.squad.map((p) => p.id)), TM = Object.fromEntries(S.teams.map((t) => [t.team, t]));
+  if (!$('ps-sort').children.length) {
+    $('ps-max').innerHTML = '<option value="">Any</option>' + Array.from({ length: 22 }, (_, i) => 4.5 + i * 0.5).map((v) => `<option value="${v}">£${v.toFixed(1)}m</option>`).join('');
+    $('ps-q').addEventListener('input', () => { ps.q = $('ps-q').value; ps.n = 40; players(); });
+    $('ps-max').addEventListener('change', () => { ps.max = $('ps-max').value; ps.n = 40; players(); });
+    $('ps-fit').addEventListener('change', () => { ps.fit = $('ps-fit').checked; ps.n = 40; players(); });
+    for (const b of $('ps-pos').querySelectorAll('button')) b.addEventListener('click', () => { ps.pos = b.dataset.p; ps.n = 40; players(); });
+    $('ps-more').addEventListener('click', () => { ps.n += 40; players(); });
+    for (const b of $('tp-sort').querySelectorAll('button')) b.addEventListener('click', () => { tp.sort = b.dataset.s; players(); });
+  }
+  $('ps-sort').innerHTML = Object.entries(window.STAT_SORTS).map(([k, [label]]) => `<button type="button" aria-pressed="${k === ps.sort}" data-s="${k}">${esc(label)}</button>`).join('');
+  for (const b of $('ps-sort').querySelectorAll('button')) b.addEventListener('click', () => { ps.sort = b.dataset.s; ps.n = 40; players(); });
+  for (const b of $('ps-pos').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.p === ps.pos));
+  for (const b of $('tp-sort').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.s === tp.sort));
+  const rows = window.statSearch(S, { q: ps.q, pos: ps.pos || null, maxPrice: ps.max ? +ps.max : null, sort: ps.sort, available: ps.fit, minMin6: ps.fit && !ps.q ? 90 : null });
+  const f2 = (v) => (v == null ? '–' : v.toFixed(2));
+  $('ps-rows').innerHTML = rows.length ? rows.slice(0, ps.n).map((p) => {
+    const g = TM[p.team].gws, news = p.status !== 'a' || p.news ? ` <span class="pill ${p.status === 'a' ? 'soft' : 'act'}" title="${esc(p.news)}">${p.chance != null ? p.chance + '%' : '!'}</span>` : '';
+    return `<tr><td class="${mine.has(p.id) ? 'mine' : ''}" style="font-weight:700">${esc(p.name)}${news}<span class="seq">${p.pos} · ${p.l6.seq.map((x) => (x == null ? '–' : x)).join(' · ')}</span></td><td>${esc(p.team)}</td><td class="n">${p1(p.price)}</td><td class="n">${p1(p.own)}%</td><td class="n">${p1(p.xpts)}</td><td class="n">${p.pts}</td><td class="n" style="font-weight:700">${p.l6.pts}</td><td class="n">${p.l6.min}</td><td class="n">${f2(p.l6.xgi90)}</td><td class="n">${p.pos === 'GK' ? '–' : f2(p.dc90)}</td><td>${trendPill(p.trend)}</td>`
+      + g.map((x) => (x.fdr ? `<td class="f f${x.fdr}">${esc(x.opp)}</td>` : '<td class="f">–</td>')).join('') + '</tr>';
+  }).join('') : '<tr><td colspan="17" class="muted">No players match. Try fewer filters.</td></tr>';
+  $('ps-count').textContent = `Showing ${Math.min(ps.n, rows.length)} of ${rows.length} players · last 6 = GW${S.last6[0]}–${S.last6[S.last6.length - 1]}`;
+  $('ps-more').hidden = rows.length <= ps.n;
+  const ts = S.teams.slice().sort((a, b) => (tp.sort === 'defence' ? b.cs6 - a.cs6 : b.xg6 - a.xg6));
+  const own = new Set(D.squad.map((p) => p.team)), csCls = (v) => (v >= 35 ? 'good' : v < 20 ? 'bad' : '');
+  $('tp-head').innerHTML = '<th>Team</th><th class="n">xG</th><th class="n">xGA</th><th class="n">Exp. CS</th>' + ts[0].gws.map((x) => `<th>GW${x.gw}</th>`).join('');
+  $('tp-rows').innerHTML = ts.map((t) => `<tr><td style="font-weight:700;${own.has(t.team) ? 'color:#00FF85' : ''}">${esc(t.team)}</td><td class="n">${t.xg6.toFixed(1)}</td><td class="n">${t.xga6.toFixed(1)}</td><td class="n" style="font-weight:700">${t.cs6.toFixed(1)}</td>`
+    + t.gws.map((x) => (x.fdr ? `<td class="f f${x.fdr}" style="line-height:1.25">${esc(x.opp)}<br><span style="font-size:12px;font-weight:400">${tp.sort === 'defence' ? x.cs + '% CS' : x.xg.toFixed(1) + ' xG'}</span></td>` : '<td class="f">–</td>')).join('') + '</tr>').join('');
+};
+
 // Fixture ticker with sorting. Blank weeks (no game) always sort last.
 let tickSort = 'avg';
 const ticker = () => {
@@ -528,6 +604,7 @@ const render = () => {
   const pos = (v) => 50 + (v / ext) * 50;
   $('price-bars').innerHTML = all.slice().sort((a, b) => (b.proj_tonight || 0) - (a.proj_tonight || 0)).map((r) => { const v = r.proj_tonight || 0; const hot = /tonight|tomorrow/.test(r.price_signal || ''); const c = hot ? '#E90052' : r.list === 'Your squad' ? '#04F5FF' : '#00FF85'; return `<div class="bar"><span>${esc(r.name)} <span class="muted" style="font-size:13px">${esc(r.team)}</span></span><div class="track"><span class="lim" style="left:${pos(-100)}%"></span><span class="lim" style="left:${pos(100)}%"></span><i style="left:${Math.min(pos(0), pos(v))}%;width:${Math.abs(pos(v) - pos(0))}%;background:${c}"></i><span class="zero"></span></div><span class="n">${pc(v)}</span></div>`; }).join('');
   ticker();
+  if (tab === 'players') players();
   leagues();
   $('plan-rows').innerHTML = D.plan.map((p) => `<tr><td>${esc(p.gw)}</td><td style="font-weight:700">${esc(p.move)}</td><td>${esc(p.when)}</td><td class="w">${esc(p.why)}</td></tr>`).join('');
   $('vids').innerHTML = D.videos.map((v) => `<li>${v.channel ? `<span class="ch">${esc(v.channel)}</span><br>` : ''}${/^https:\/\//.test(v.url) ? `<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.video)}</a>` : esc(v.video)} <span class="muted" style="font-size:13px">· ${esc(v.when)}</span><p>${esc(v.takeaways)}</p></li>`).join('');
@@ -588,7 +665,7 @@ for (const m of hist) bubble(m.role === 'user' ? 'me' : 'ai', m.content);
 const ctx = () => {
   const pick = (r, squad) => { const o = { name: r.name, team: r.team, pos: r.pos, price: r.price, price_signal: r.price_signal, price_change_progress_pct: r.progress, price_change_pct_tonight: r.proj_tonight, price_change_pct_tomorrow: r.proj_tomorrow, form: r.form, xpts_next_gw: r.ep_next, points: r.points, minutes: r.minutes, yellow_cards: r.yellow_cards, status: r.status, news: r.news }; if (squad) { o.role = r.role; o.captain = r.captain; } o.next6 = [1, 2, 3, 4, 5, 6].map((i) => `${r['fix' + i]}[${r['fdr' + i]}]`).join(', '); return o; };
   const byTeam = {}; for (const f of D.fixtures) (byTeam[f.team] = byTeam[f.team] || []).push(`GW${f.gw} ${f.opp}[${f.fdr}]`);
-  return { updated: D.updated, team: D.overview, squad: D.squad.map((r) => pick(r, true)), watchlist: D.watchlist.map((r) => pick(r, false)), plan: D.plan, leagues: D.standings, rivals: D.rivals, fixtures_by_team: byTeam, recent_gameweeks: D.history.slice(-6), videos: D.videos,
+  return { updated: D.updated, team: D.overview, squad: D.squad.map((r) => pick(r, true)), watchlist: D.watchlist.map((r) => pick(r, false)), plan: D.plan, leagues: D.standings, rivals: D.rivals, ...(sample === freeSample ? {} : { fixtures_by_team: byTeam }), recent_gameweeks: D.history.slice(-6), videos: D.videos,
     notes: { free_transfers: 'Not in the public FPL data; ask the manager if it matters', prices: 'FPL Price Change Predictor %, ±100% = change expected; prices change daily at 00:00 UK (01:00 Swedish time)', fdr: 'FPL difficulty 1 easy to 5 hard; capitals = home, lower case = away', yellow_cards: '5 yellows before GW19 = 1-match ban; threshold 10 after GW19' } };
 };
 const brief = () => 'You are an expert Fantasy Premier League coach for Vladde, manager of "' + D.overview.team + '" (FPL team 5591192), talking inside his FPL dashboard. He is currently looking at the "' + (tabs.find((b) => b.dataset.t === tab) || tabs[0]).textContent + '" tab. '
@@ -642,19 +719,44 @@ const workerSample = async (turns, opts) => {
   if (end.stop === 'refusal' && !end.text) throw { code: 'refusal' };
   return { text: end.text, sources: end.sources || [] };
 };
+// The free coach (Workers AI): the model can ask for lookups in the full player database (stats.js); this page runs
+// them and sends the results back, up to 4 rounds, then the model answers.
+const freeSample = async (turns, opts) => {
+  await window.FPL_READY;
+  const st = await getStats().catch(() => null), mine = new Set(D.squad.map((p) => p.id));
+  const msgs = [];
+  for (const t of turns) { const last = msgs[msgs.length - 1]; if (last && last.role === t.role) last.content += '\n\n' + t.content; else msgs.push({ role: t.role, content: t.content }); }
+  const used = [];
+  for (let round = 0; round < 5; round++) {
+    const r = await fetch(window.FPL_CONFIG.PROXY + '/coach', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: msgs, ...(st && round < 4 ? { tools: window.COACH_TOOLS } : {}) }) });
+    let j = {}; try { j = await r.json(); } catch (e) {}
+    if (!r.ok) throw { code: j.error || 'error', limit: j.limit };
+    if (j.t === 'error') throw { code: j.code };
+    if (j.t !== 'tools') return { text: j.text, sources: [] };
+    msgs.push({ role: 'assistant', content: j.content || '', tool_calls: j.calls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: c.arguments } })) });
+    for (const c of j.calls) {
+      let a = {}; try { a = JSON.parse(c.arguments || '{}'); } catch (e) {}
+      used.push(c.name === 'get_players' ? (a.names || []).join(', ') : c.name === 'team_projections' ? 'team projections' : 'search ' + [a.position, a.max_price && '≤ £' + a.max_price + 'm', (window.STAT_SORTS[a.sort_by] || [''])[0].toLowerCase()].filter(Boolean).join(' '));
+      let out; try { out = window.runCoachTool(st, c.name, a, mine); } catch (e) { out = { error: String(e) }; }
+      msgs.push({ role: 'tool', tool_call_id: c.id, content: JSON.stringify(out) });
+    }
+    opts.onText && opts.onText({ text: 'Looking up: ' + used.join(' · ') + ' …' });
+  }
+  throw { code: 'error' };
+};
 claude.use('sample').then(async (s) => {
   sample = s;
   if (s) { try { const lim = await s.limits(); if (lim && lim.webSearch) $('web-wrap').hidden = false; } catch (e) {} return; }
-  sample = workerSample;
   // Ask the Worker which engine it runs: Claude (passcode, web search) or the free Workers AI coach (neither).
   let info = { pass: false, web: false };
   try { await window.FPL_READY; info = await (await fetch(window.FPL_CONFIG.PROXY + '/coach', { cache: 'no-store' })).json(); } catch (e) {}
+  sample = info.pass ? workerSample : freeSample;
   if (info.pass) {
     $('web-wrap').hidden = false; $('relock').hidden = false;
     $('empty').innerHTML = '<strong>Ask your coach anything</strong>Pick a question above or type your own. The coach uses everything on this dashboard and can check the web for the latest news (slower and a little more expensive).';
     if (!getPass()) showLock();
   } else {
-    $('empty').innerHTML = '<strong>Ask your coach anything</strong>Pick a question above or type your own. The coach knows everything on this dashboard: your squad, prices, fixtures, plan, leagues and video notes. It can\'t see news after the data loaded, so check injuries yourself.';
+    $('empty').innerHTML = '<strong>Ask your coach anything</strong>Pick a question above or type your own. The coach knows everything on this dashboard and can search every player in FPL: stats, last 6 gameweeks, fixtures and team projections. It can\'t read the news, so check injuries yourself.';
   }
 });
 $('lock').addEventListener('submit', (e) => { e.preventDefault(); const v = $('pass').value.trim(); if (!v) return; setPass(v); $('pass').value = ''; hideLock(); });
@@ -668,7 +770,7 @@ const ask = async (text) => {
   busy = true; send.disabled = true;
   hist.push({ role: 'user', content: text }); save();
   bubble('me', text).scrollIntoView({ block: 'end' }); q.value = '';
-  const out = bubble('ai', sample === workerSample ? 'Thinking… (the free coach can take up to a minute)' : 'Thinking…');
+  const out = bubble('ai', sample === freeSample ? 'Thinking… (the free coach can take a minute or two)' : 'Thinking…');
   const turns = hist.slice(-12).map((m) => ({ role: m.role, content: m.content }));
   while (turns.length && turns[0].role !== 'user') turns.shift();
   turns[0] = { role: 'user', content: brief() + '\n\nQUESTION:\n' + turns[0].content };

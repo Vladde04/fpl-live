@@ -237,7 +237,7 @@ td.f{text-align:center;font-weight:700;border-left:2px solid var(--bg);min-width
 <section class="pane" id="watch" hidden>
   <div class="card">
     <h2>Watchlist</h2>
-    <p class="muted">Possible transfer targets from your plan and the Let's Talk FPL videos.</p>
+    <p class="muted">Possible transfer targets from your plan and the FPL YouTube videos.</p>
     <div class="scroll"><table><thead><tr><th>Pos</th><th>Player</th><th>Team</th><th class="n">£m</th><th>Price</th><th class="n">Form</th><th class="n">xPts</th><th class="n">Pts</th><th class="n">YC</th><th>News</th><th>Next</th><th>+1</th><th>+2</th><th>+3</th><th>+4</th><th>+5</th></tr></thead><tbody id="watch-rows"></tbody></table></div>
   </div>
 </section>
@@ -260,11 +260,12 @@ td.f{text-align:center;font-weight:700;border-left:2px solid var(--bg);min-width
 .vids li{border-left:3px solid var(--green);padding-left:10px}
 .vids a{color:var(--cyan);font-weight:700}
 .vids p{margin:4px 0 0;color:var(--lav)}
+.vids .ch{display:inline-block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--green);margin-bottom:2px}
 td.w{white-space:normal;min-width:16em;line-height:1.4}
 </style>
 <section class="pane" id="plan" hidden>
   <div class="card"><h2>Transfer and chip plan</h2><p class="muted">Suggestions from your chats with Claude, not FPL data.</p><div class="scroll"><table><thead><tr><th>GW</th><th>Move</th><th>When</th><th>Why</th></tr></thead><tbody id="plan-rows"></tbody></table></div></div>
-  <div class="card" style="margin-top:12px"><h2>Let's Talk FPL: key points</h2><ul class="vids" id="vids"></ul></div>
+  <div class="card" style="margin-top:12px"><h2>FPL videos: key points</h2><ul class="vids" id="vids"></ul></div>
 </section>
 
 <style>
@@ -529,7 +530,7 @@ const render = () => {
   ticker();
   leagues();
   $('plan-rows').innerHTML = D.plan.map((p) => `<tr><td>${esc(p.gw)}</td><td style="font-weight:700">${esc(p.move)}</td><td>${esc(p.when)}</td><td class="w">${esc(p.why)}</td></tr>`).join('');
-  $('vids').innerHTML = D.videos.map((v) => `<li>${/^https:\/\//.test(v.url) ? `<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.video)}</a>` : esc(v.video)} <span class="muted" style="font-size:13px">· ${esc(v.when)}</span><p>${esc(v.takeaways)}</p></li>`).join('');
+  $('vids').innerHTML = D.videos.map((v) => `<li>${v.channel ? `<span class="ch">${esc(v.channel)}</span><br>` : ''}${/^https:\/\//.test(v.url) ? `<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.video)}</a>` : esc(v.video)} <span class="muted" style="font-size:13px">· ${esc(v.when)}</span><p>${esc(v.takeaways)}</p></li>`).join('');
   if (tab === 'overview') charts();
 };
 

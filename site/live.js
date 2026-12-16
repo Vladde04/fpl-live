@@ -6,7 +6,7 @@ window.buildLive = async function buildLive() {
     j('/bootstrap-static/'), j('/fixtures/'), j(`/entry/${ID}/`), j(`/entry/${ID}/history/`), j(`/entry/${ID}/transfers/`).catch(() => []),
     j('/stats/price-changes/').catch(() => []), fetch('plan.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({ plan: [], videos: [] })),
   ]);
-  window.FPL_RAW = { d, fx, at: Date.now() }; // reused by stats.js (Players tab and coach tools)
+  window.FPL_RAW = { d, fx, at: Date.now() }; // reused by playerdb.js (Players tab and coach tools)
   const gw = entry.current_event;
   const picks = await j(`/entry/${ID}/event/${gw}/picks/`);
   const T = Object.fromEntries(d.teams.map((t) => [t.id, t.short_name]));
@@ -65,7 +65,7 @@ window.buildLive = async function buildLive() {
   return { updated: new Date().toISOString(), overview, squad, watchlist, history, standings, rivals, fixtures, plan: extra.plan || [], videos: extra.videos || [] };
 };
 
-// Team strength model, shared by the Fixtures tab (live.js) and the Players tab / coach tools (stats.js).
+// Team strength model, shared by the Fixtures tab (live.js) and the Players tab / coach tools (playerdb.js).
 // Team attack = sum of its players' expected_goals per game; team defence = its goalkeepers' expected_goals_conceded per game.
 // Each is pulled towards the league average by 3 games so early-season numbers don't swing too much.
 // Expected goals in a fixture = average × (attack ÷ average) × (opponent's defence ÷ average) × home (1.1) or away (0.9).

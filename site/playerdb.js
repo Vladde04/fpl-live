@@ -1,4 +1,4 @@
-// Player database for the Players tab and the AI coach's lookup tools.
+// playerdb.js (not "stats.js": content blockers block that name). Player database for the Players tab and the AI coach's lookup tools.
 // Everything comes from FPL's free public API (through the proxy): all players' season stats, their last 6 finished
 // gameweeks (event/N/live), and team projections from the same xG model as the Fixtures tab (teamModel in live.js).
 window.buildStats = async function buildStats() {

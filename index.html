@@ -14,7 +14,10 @@
 <script>
 // Load the settings and data code fresh on every open. GitHub Pages lets browsers keep files for 10 minutes,
 // so a plain <script src> could keep an old Worker address (PROXY) after config.js changes.
-window.FPL_READY = ['config.js', 'live.js', 'stats.js'].reduce((p, f) => p.then(() => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f + '?v=' + Date.now(); s.onload = ok; s.onerror = () => no(new Error(f)); document.head.appendChild(s); })), Promise.resolve());
+window.FPL_READY = ['config.js', 'live.js'].reduce((p, f) => p.then(() => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f + '?v=' + Date.now(); s.onload = ok; s.onerror = () => no(new Error(f)); document.head.appendChild(s); })), Promise.resolve());
+// The player database (Players tab, coach lookups) loads on its own, so the dashboard still works if it is blocked or fails.
+window.DB_READY = window.FPL_READY.then(() => new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'playerdb.js?v=' + Date.now(); s.onload = ok; s.onerror = () => no(new Error('playerdb.js')); document.head.appendChild(s); }));
+window.DB_READY.catch(() => {});
 </script>
 <meta name="claude:search" content="An all-in-one Fantasy Premier League dashboard for one team with a built-in AI coach. It shows the deadline countdown, rank and points, the squad with fixtures, official price-change progress, a fixture ticker, a watchlist, mini-league standings and a transfer plan, and lets you chat with Claude about strategy. Dark FPL purple with cyan and green, like a matchday app.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -516,11 +519,11 @@ const squadPitch = () => {
 };
 for (const b of $('sq-view').querySelectorAll('button')) b.addEventListener('click', () => { sqView = b.dataset.v; try { localStorage.setItem('sqView', sqView); } catch {} if (D) squadPitch(); });
 
-// Players tab: every FPL player from stats.js, loaded the first time it's needed and refreshed after 15 minutes.
+// Players tab: every FPL player from playerdb.js, loaded the first time it's needed and refreshed after 15 minutes.
 let S = null, sLoad = null;
 const getStats = () => {
   if (S && Date.now() - S.t < 15 * 60e3) return Promise.resolve(S);
-  return sLoad || (sLoad = window.FPL_READY.then(() => window.buildStats()).then((x) => { x.t = Date.now(); S = x; sLoad = null; return x; }).catch((e) => { sLoad = null; throw e; }));
+  return sLoad || (sLoad = window.DB_READY.then(() => window.buildStats()).then((x) => { x.t = Date.now(); S = x; sLoad = null; return x; }).catch((e) => { sLoad = null; throw e; }));
 };
 const ps = { q: '', pos: '', max: '', fit: true, sort: 'xpts', n: 40 }, tp = { sort: 'defence' };
 const trendPill = (t) => `<span class="tr ${t === 'Rising' ? 'up' : t === 'Fading' ? 'down' : t === 'Minutes falling' ? 'min' : ''}">${t === 'Rising' ? '▲ ' : t === 'Fading' ? '▼ ' : ''}${esc(t)}</span>`;
@@ -623,7 +626,8 @@ const loadData = async (manual) => {
     if (manual) { btn.classList.add('done'); $('stamp').textContent = (before && before === d.updated ? 'Up to date · ' : 'Updated · ') + $('stamp').textContent; setTimeout(() => btn.classList.remove('done'), 2500); }
   } catch (e) {
     if (D) $('stamp').textContent = 'Could not refresh right now. ' + $('stamp').textContent;
-    else $('stamp').textContent = 'Could not reach FPL. Check PROXY in config.js, or tap refresh to try again.';
+    else $('stamp').textContent = 'Could not load your data (' + ((e && e.message) || 'unknown error').slice(0, 80) + '). Tap refresh to try again.';
+    console.error(e);
   } finally { loading = false; btn.classList.remove('spin'); }
 };
 $('refresh').addEventListener('click', () => loadData(true));
@@ -719,7 +723,7 @@ const workerSample = async (turns, opts) => {
   if (end.stop === 'refusal' && !end.text) throw { code: 'refusal' };
   return { text: end.text, sources: end.sources || [] };
 };
-// The free coach (Workers AI): the model can ask for lookups in the full player database (stats.js); this page runs
+// The free coach (Workers AI): the model can ask for lookups in the full player database (playerdb.js); this page runs
 // them and sends the results back, up to 4 rounds, then the model answers.
 const freeSample = async (turns, opts) => {
   await window.FPL_READY;

@@ -9,8 +9,16 @@ ALLOWED_ORIGIN = "https://vladde04.github.io"
 # COACH_PASS are set in the Cloudflare dashboard (Worker → Settings → Variables and Secrets), never here.
 COACH_MODEL = "claude-opus-5-5"
 COACH_DAILY_LIMIT = "40"
+# Free coach, used when the two secrets above are not set: Cloudflare Workers AI, no key or passcode needed.
+# Free plan: 10,000 "neurons" a day, about 55 questions with this model; past that it just stops until 01:00.
+COACH_FREE_MODEL = "@cf/google/gemma-4-26b-a4b-it"
+COACH_FREE_LIMIT = "40"
 
 # Daily counters for the coach (questions asked, wrong passcodes).
 [[kv_namespaces]]
 binding = "COACH_KV"
 id = "0f91eb5c821e4832ad6de0abee397def"
+
+# Workers AI, for the free coach.
+[ai]
+binding = "AI"

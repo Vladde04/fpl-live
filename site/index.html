@@ -586,13 +586,13 @@ const bubble = (role, text, sources) => {
 for (const m of hist) bubble(m.role === 'user' ? 'me' : 'ai', m.content);
 
 const ctx = () => {
-  const pick = (r, squad) => { const o = { name: r.name, team: r.team, pos: r.pos, price: r.price, price_signal: r.price_signal, progress: r.progress, proj_tonight: r.proj_tonight, proj_tomorrow: r.proj_tomorrow, form: r.form, ep_next: r.ep_next, points: r.points, minutes: r.minutes, yellow_cards: r.yellow_cards, status: r.status, news: r.news }; if (squad) { o.role = r.role; o.captain = r.captain; } o.next6 = [1, 2, 3, 4, 5, 6].map((i) => `${r['fix' + i]}[${r['fdr' + i]}]`).join(', '); return o; };
+  const pick = (r, squad) => { const o = { name: r.name, team: r.team, pos: r.pos, price: r.price, price_signal: r.price_signal, price_change_progress_pct: r.progress, price_change_pct_tonight: r.proj_tonight, price_change_pct_tomorrow: r.proj_tomorrow, form: r.form, xpts_next_gw: r.ep_next, points: r.points, minutes: r.minutes, yellow_cards: r.yellow_cards, status: r.status, news: r.news }; if (squad) { o.role = r.role; o.captain = r.captain; } o.next6 = [1, 2, 3, 4, 5, 6].map((i) => `${r['fix' + i]}[${r['fdr' + i]}]`).join(', '); return o; };
   const byTeam = {}; for (const f of D.fixtures) (byTeam[f.team] = byTeam[f.team] || []).push(`GW${f.gw} ${f.opp}[${f.fdr}]`);
   return { updated: D.updated, team: D.overview, squad: D.squad.map((r) => pick(r, true)), watchlist: D.watchlist.map((r) => pick(r, false)), plan: D.plan, leagues: D.standings, rivals: D.rivals, fixtures_by_team: byTeam, recent_gameweeks: D.history.slice(-6), videos: D.videos,
     notes: { free_transfers: 'Not in the public FPL data; ask the manager if it matters', prices: 'FPL Price Change Predictor %, ±100% = change expected; prices change daily at 00:00 UK (01:00 Swedish time)', fdr: 'FPL difficulty 1 easy to 5 hard; capitals = home, lower case = away', yellow_cards: '5 yellows before GW19 = 1-match ban; threshold 10 after GW19' } };
 };
 const brief = () => 'You are an expert Fantasy Premier League coach for Vladde, manager of "' + D.overview.team + '" (FPL team 5591192), talking inside his FPL dashboard. He is currently looking at the "' + (tabs.find((b) => b.dataset.t === tab) || tabs[0]).textContent + '" tab. '
-  + 'Use the JSON team data below (squad with roles and captaincy, watchlist, official FPL price-change progress and projections, fixtures with FPL difficulty in brackets, his transfer plan, mini-league standings, rival ownership, recent gameweeks and Let\'s Talk FPL video notes). '
+  + 'Use the JSON team data below (squad with roles and captaincy, watchlist, official FPL price-change progress and projections, fixtures with FPL difficulty in brackets, his transfer plan, mini-league standings, rival ownership, recent gameweeks and notes from FPL YouTube videos, with channel names). '
   + 'Give direct, practical advice with concrete player names and moves; respect FPL rules (15-man squad, 2 GK/5 DEF/5 MID/3 FWD, max 3 per club, the bank, free transfers, -4 per extra transfer). Be honest about uncertainty (injuries, rotation, team news after the data was saved) and say what to check. '
   + 'Keep answers short: a verdict first, then up to 6 bullet points. Answer in the language the question is written in. Data saved at ' + D.updated + '.\n\nTEAM DATA:\n' + JSON.stringify(ctx());
 
@@ -646,9 +646,16 @@ claude.use('sample').then(async (s) => {
   sample = s;
   if (s) { try { const lim = await s.limits(); if (lim && lim.webSearch) $('web-wrap').hidden = false; } catch (e) {} return; }
   sample = workerSample;
-  $('web-wrap').hidden = false; $('relock').hidden = false;
-  $('empty').innerHTML = '<strong>Ask your coach anything</strong>Pick a question above or type your own. The coach uses everything on this dashboard and can check the web for the latest news (slower and a little more expensive).';
-  if (!getPass()) showLock();
+  // Ask the Worker which engine it runs: Claude (passcode, web search) or the free Workers AI coach (neither).
+  let info = { pass: false, web: false };
+  try { await window.FPL_READY; info = await (await fetch(window.FPL_CONFIG.PROXY + '/coach', { cache: 'no-store' })).json(); } catch (e) {}
+  if (info.pass) {
+    $('web-wrap').hidden = false; $('relock').hidden = false;
+    $('empty').innerHTML = '<strong>Ask your coach anything</strong>Pick a question above or type your own. The coach uses everything on this dashboard and can check the web for the latest news (slower and a little more expensive).';
+    if (!getPass()) showLock();
+  } else {
+    $('empty').innerHTML = '<strong>Ask your coach anything</strong>Pick a question above or type your own. The coach knows everything on this dashboard: your squad, prices, fixtures, plan, leagues and video notes. It can\'t see news after the data loaded, so check injuries yourself.';
+  }
 });
 $('lock').addEventListener('submit', (e) => { e.preventDefault(); const v = $('pass').value.trim(); if (!v) return; setPass(v); $('pass').value = ''; hideLock(); });
 $('relock').addEventListener('click', () => { setPass(''); $('lock-msg').textContent = 'Enter the new passcode. It is saved on this device only.'; $('lock-msg').className = 'muted'; showLock(); });
@@ -675,7 +682,7 @@ const ask = async (text) => {
     const c = e && e.code;
     if (c === 'bad_pass') { setPass(''); hist.pop(); save(); const mine = chat.querySelectorAll('.msg.me'); if (mine.length) mine[mine.length - 1].remove(); if (!chat.querySelector('.msg')) $('empty').hidden = false; showLock('Wrong passcode. Try again (after 5 wrong tries the coach locks until midnight).'); return; }
     bubble('err', c === 'rate_limited' ? 'Too many questions in a short time. Wait a minute and try again.' : c === 'not_granted' ? 'Ask Claude was not allowed for this page.' : c === 'cancelled' ? 'Stopped.'
-      : c === 'daily_limit' ? `You've used today's ${e.limit || ''} coach questions. The limit resets at midnight.` : c === 'locked' ? 'Too many wrong passcodes today. The coach unlocks at midnight.'
+      : c === 'daily_limit' ? `You've used today's ${e.limit || ''} coach questions. The limit resets at midnight.` : c === 'free_quota' ? 'The free AI allowance for today is used up. It resets at 01:00.' : c === 'locked' ? 'Too many wrong passcodes today. The coach unlocks at midnight.'
       : c === 'not_setup' ? 'The coach is not set up yet: the API key or passcode is missing in Cloudflare.' : c === 'bad_key' ? 'Anthropic did not accept the API key saved in Cloudflare.'
       : c === 'refusal' ? 'The coach could not answer that question.' : 'Something went wrong. Try again.');
     if (e && e.text) { hist.push({ role: 'assistant', content: e.text }); save(); bubble('ai', e.text); }

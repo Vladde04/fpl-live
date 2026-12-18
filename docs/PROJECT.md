@@ -71,6 +71,12 @@ iPhone / browser ── GitHub Pages (site/: index.html, live.js, playerdb.js, c
   Claude mode does not use the lookup tools yet.
 
 ## Status (18 Dec 2026)
+- **Read aloud (coach):** every coach answer has Read aloud (pause/resume, speed, stop) and Copy, like Claude. It uses the
+  device's own voices (Web Speech API): free, offline, no Worker change. Picks the best English or Swedish voice from the
+  answer's language (Premium/Enhanced first, robotic novelty voices last), cleans the text for speech (GW16 → gameweek 16,
+  £7.5m → £7.5 million, TC → triple captain), reads sentence by sentence and highlights the paragraph being read.
+  The Voice button under the chat picks voices and speed and can read new answers automatically. A floating player
+  shows when you switch tab. Test: `node tools/check-readaloud.js` (fake speech engine).
 - Everything is deployed: Worker version with retries/stale fallback/observability logs, site with Players tab.
 - **Open problem:** on Vladde's device the site shows "Could not load your data (Failed to fetch)". The same site works
   from other networks (tested in Chromium from the US). The Worker's logs show **no requests at all** from his device, so
@@ -86,6 +92,7 @@ iPhone / browser ── GitHub Pages (site/: index.html, live.js, playerdb.js, c
   never waits for it).
 
 ## Ideas / backlog
+- Read aloud with a neural cloud voice (e.g. Workers AI or ElevenLabs via the Worker) if the device voices aren't good enough.
 - Solve the Failed to fetch problem (above), then confirm on the iPhone.
 - Claude engine with the lookup tools (tool-use loop in the Worker or the page).
 - Workers Paid ($5/month) for a stronger free-style model (GLM-5.3 / DeepSeek V4.1) and a bigger allowance.
@@ -96,6 +103,7 @@ iPhone / browser ── GitHub Pages (site/: index.html, live.js, playerdb.js, c
   Cloudflare token can be removed when not working on the project.
 
 ## Decision log
+- Read aloud uses device voices (Web Speech API) instead of a cloud TTS: free, no key, no load on the free AI allowance.
 - Cloudflare Pages → **GitHub Pages**: Pages uploads fail from the cloud container (the network proxy replaces the
   upload JWT). The repo was made public so Pages works on the free plan.
 - Worker moved to account 37a480… / subdomain `vladde-fpl` after the first account disappeared.

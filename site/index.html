@@ -318,6 +318,31 @@ td.w{white-space:normal;min-width:16em;line-height:1.4}
 .msg.ai h3{margin:6px 0 4px;font-size:17px;color:var(--cyan)}.msg.ai strong{color:var(--green)}
 .msg.err{align-self:flex-start;border:1px solid var(--pink);background:rgba(233,0,82,.15)}
 .src{margin-top:8px;font-size:13px;color:var(--lav)}.src a{color:var(--cyan)}
+/* Read aloud: an action row under each coach answer, like Claude's */
+.msg.ai .acts{display:flex;align-items:center;gap:2px;margin:8px -8px -6px;flex-wrap:wrap}
+.act{display:inline-flex;align-items:center;gap:6px;min-height:36px;min-width:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--lav);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.act:hover{background:rgba(255,255,255,.08);color:#fff}.act:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+.act svg{width:17px;height:17px;flex:none}
+.act.on{color:var(--cyan)}.act.rate{min-width:44px;justify-content:center;font-variant-numeric:tabular-nums}
+.msg.ai.reading{border-color:rgba(4,245,255,.45)}
+.msg.ai .speaking{background:rgba(4,245,255,.12);box-shadow:-8px 0 0 rgba(4,245,255,.12),8px 0 0 rgba(4,245,255,.12);border-radius:4px;transition:background .2s}
+.eq{display:inline-flex;align-items:flex-end;gap:2px;width:17px;height:14px}
+.eq i{flex:1;background:currentColor;border-radius:1px;height:40%;animation:eq .9s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}
+.paused .eq i{animation-play-state:paused}
+@keyframes eq{0%,100%{height:30%}50%{height:100%}}
+.player{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:4px;padding:4px 6px 4px 14px;border-radius:999px;background:#4a0a50;border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.45);color:#fff;font-size:14px;font-weight:600;max-width:calc(100% - 24px)}
+.player .lbl{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;cursor:pointer;padding-right:4px;color:var(--cyan)}
+.player .act{color:#fff}
+.vset{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:10px;display:grid;gap:14px}
+.vset h3{margin:0;font-size:18px}.vset .muted{margin:0}
+.vset label.f{display:grid;gap:6px;font-weight:600}
+.vset select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--deep);color:#fff;padding:0 10px;font:inherit;font-size:16px;max-width:100%}
+.vset .seg{display:flex;gap:6px;flex-wrap:wrap}
+.vset .seg button{min-height:40px;min-width:54px;border-radius:999px;border:1px solid var(--line);background:transparent;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.vset .seg button[aria-pressed="true"]{background:var(--cyan);color:var(--bg);border-color:var(--cyan)}
+.vset .chk{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}.vset .chk input{width:18px;height:18px;accent-color:var(--cyan)}
+.vset .vrow{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.vset .vrow label.f{flex:1;min-width:200px}
 .empty{color:var(--lav);margin:auto;text-align:center;max-width:460px}.empty strong{display:block;color:#fff;font-size:20px}
 form{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .row{display:flex;gap:8px;align-items:flex-end}
@@ -349,9 +374,18 @@ textarea::placeholder{color:var(--lav)}
     </div>
     <div class="opts">
       <label id="web-wrap" hidden><input type="checkbox" id="web"> Check the web for the latest news and injuries</label>
-      <span style="display:flex;gap:8px"><button class="ghost" type="button" id="relock" hidden>Change passcode</button><button class="ghost" type="button" id="clear">New chat</button></span>
+      <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" type="button" id="relock" hidden>Change passcode</button><button class="ghost" type="button" id="voice-btn" aria-expanded="false" aria-controls="vset" hidden>Voice</button><button class="ghost" type="button" id="clear">New chat</button></span>
     </div>
   </form>
+  <div class="vset" id="vset" hidden>
+    <div><h3>Read aloud</h3><p class="muted">Tap <strong>Read aloud</strong> under any answer. The voice comes from this device, so it is free and works offline.</p></div>
+    <div class="vrow"><label class="f">English voice<select id="v-en"></select></label><button class="ghost" type="button" data-try="en">Try it</button></div>
+    <div class="vrow"><label class="f">Swedish voice<select id="v-sv"></select></label><button class="ghost" type="button" data-try="sv">Testa</button></div>
+    <div class="f"><strong>Speed</strong><div class="seg" id="v-rate" role="group" aria-label="Speed"></div></div>
+    <label class="chk"><input type="checkbox" id="v-auto"> Read new answers aloud automatically</label>
+    <p class="muted" style="font-size:13px">For the most natural voice, download one marked Enhanced or Premium. iPhone: Settings → Accessibility → Spoken Content → Voices → English or Swedish. Mac: System Settings → Accessibility → Spoken Content → System voice → Manage Voices. Then reopen this page.</p>
+  </div>
+  <div class="player" id="player" hidden></div>
   <form id="lock" class="lock" hidden>
     <label for="pass"><strong>Coach passcode</strong></label>
     <p class="muted" id="lock-msg" style="margin:4px 0 10px">Enter the passcode you set for your coach. It is saved on this device only.</p>
@@ -653,6 +687,215 @@ const md = (t) => {
   if (list) out.push('</ul>');
   return out.join('');
 };
+// Read aloud: speaks a coach answer with the device's own voices (Web Speech API), like Claude's "Read aloud".
+// Free and offline. Each paragraph or bullet is highlighted while it is read; the text is cleaned up for speech
+// (GW16 → gameweek 16, £7.5m → £7.5 million, TC → triple captain) and split into sentences, because long
+// utterances cut out on iPhone and Chrome. Pause cancels and resume restarts the sentence (pause() is unreliable on Android).
+const RA = (() => {
+  const ss = window.speechSynthesis, ok = !!(ss && window.SpeechSynthesisUtterance);
+  const PREF = 'fpl-coach-voice-v1', RATES = [0.9, 1, 1.15, 1.3, 1.5];
+  let pref = { rate: 1, auto: false, en: '', sv: '' };
+  try { pref = { ...pref, ...JSON.parse(localStorage.getItem(PREF) || '{}') }; } catch (e) {}
+  const savePref = () => { try { localStorage.setItem(PREF, JSON.stringify(pref)); } catch (e) {} };
+  const ic = {
+    speak: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9.5 9.5 0 0 1 0 13"/></svg>',
+    play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>',
+    stop: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.2"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
+    done: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>',
+    eq: '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>',
+  };
+
+  // Voices: the device's list arrives late in Chrome (voiceschanged). Rank them so the best natural voice wins.
+  let voices = [];
+  const loadVoices = () => { voices = ok ? ss.getVoices() : []; fillSelects(); };
+  const robotic = /compact|eloquence|espeak|novelty|albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|grandma|grandpa|rocko|sandy|shelley|reed|flo|eddy/i;
+  const score = (v) => {
+    const n = v.name;
+    let s = 0;
+    if (/premium/i.test(n)) s += 60; if (/enhanced|förbättrad/i.test(n)) s += 45;
+    if (/natural|neural/i.test(n)) s += 55; if (/online/i.test(n)) s += 20; if (/google/i.test(n)) s += 25; if (/siri/i.test(n)) s += 35;
+    if (/^(daniel|serena|kate|jamie|stephanie|arthur|martha|samantha|ava|zoe|evan|alva|klara|oskar)\b/i.test(n)) s += 12;
+    if (/-GB$/i.test(v.lang.replace('_', '-'))) s += 6; if (/^sv-SE$/i.test(v.lang.replace('_', '-'))) s += 6;
+    if (robotic.test(n)) s -= 80;
+    if (v.default) s += 1;
+    return s;
+  };
+  const forLang = (l) => voices.filter((v) => v.lang.toLowerCase().startsWith(l)).sort((a, b) => score(b) - score(a));
+  const pick = (l) => { const vs = forLang(l); return vs.find((v) => v.voiceURI === pref[l]) || vs[0] || null; };
+  const quality = (v) => robotic.test(v.name) ? ' · robotic' : '';
+
+  // Language: the coach answers in the language of the question.
+  const langOf = (t) => {
+    const s = ' ' + t.toLowerCase().replace(/[^a-zåäöé\s]/g, ' ') + ' ';
+    const sv = (s.match(/ (och|är|jag|du|inte|det|att|med|för|på|som|han|men|har|kan|ska|eller|nu|din|ditt|dina|köp|sälj|vecka|omgång) /g) || []).length;
+    const en = (s.match(/ (the|and|is|you|to|of|with|for|on|that|he|but|has|can|should|or|now|your|buy|sell|week) /g) || []).length;
+    return sv > en ? 'sv' : 'en';
+  };
+  const clean = (t, l) => {
+    const sv = l === 'sv';
+    return (' ' + t + ' ')
+      .replace(/https?:\/\/\S+/g, ' ')
+      .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, ' ')
+      .replace(/[*_`#>|]+/g, ' ')
+      .replace(/£\s?(\d+(?:[.,]\d+)?)\s?m\b/gi, (_, n) => sv ? n.replace('.', ',') + ' miljoner pund' : '£' + n + ' million')
+      .replace(/(\d)\.(\d)/g, sv ? '$1,$2' : '$1.$2')
+      .replace(/\bGWs\b/g, sv ? 'omgångar' : 'gameweeks')
+      .replace(/\bGW\s?(\d+)(?:\s?[-–]\s?(\d+))?/g, (_, a, b) => (sv ? 'omgång ' : 'gameweek ') + a + (b ? (sv ? ' till ' : ' to ') + b : ''))
+      .replace(/\bxGI\b/g, sv ? 'förväntade målinblandningar' : 'expected goal involvement').replace(/\bxG\b/g, sv ? 'förväntade mål' : 'expected goals').replace(/\bxA\b/g, sv ? 'förväntade assist' : 'expected assists').replace(/\bx?Pts\b/gi, sv ? 'poäng' : 'points')
+      .replace(/\bTC\b/g, sv ? 'trippelkapten' : 'triple captain').replace(/\bVC\b/g, sv ? 'vicekapten' : 'vice captain').replace(/\bBB\b/g, 'bench boost').replace(/\bFH\b/g, 'free hit').replace(/\bWC\b/g, 'wildcard')
+      .replace(/\bFDR\b/g, sv ? 'svårighetsgrad' : 'fixture difficulty').replace(/\bFPL\b/g, 'F P L').replace(/\bDGW\b/g, 'double gameweek').replace(/\bBGW\b/g, 'blank gameweek')
+      .replace(/\(H\)/g, sv ? '(hemma)' : '(home)').replace(/\(A\)/g, sv ? '(borta)' : '(away)')
+      .replace(/\[\d\]/g, ' ')
+      .replace(/(^|[\s(])[−-]\s?(\d)/g, '$1minus $2')
+      .replace(/\s*(→|->|⇒)\s*/g, sv ? ' till ' : ' to ').replace(/\s&\s/g, sv ? ' och ' : ' and ')
+      .replace(/\s+/g, ' ').trim();
+  };
+  // Sentences, merged up to ~150 characters and split at commas past 200 (Chrome stops an utterance after ~15 s).
+  const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'sentence' }) : null;
+  const sentences = (t) => {
+    const raw = seg ? [...seg.segment(t)].map((x) => x.segment) : (t.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) || [t]);
+    const out = [];
+    for (let s of raw) {
+      s = s.trim(); if (!s) continue;
+      while (s.length > 200) { const cut = Math.max(s.lastIndexOf(', ', 170), s.lastIndexOf('; ', 170)) > 60 ? Math.max(s.lastIndexOf(', ', 170), s.lastIndexOf('; ', 170)) : s.lastIndexOf(' ', 170); const k = cut > 40 ? cut + 1 : 170; out.push(s.slice(0, k).trim()); s = s.slice(k).trim(); }
+      if (out.length && out[out.length - 1].length + s.length < 150 && !/[:]$/.test(out[out.length - 1])) out[out.length - 1] += ' ' + s; else out.push(s);
+    }
+    return out;
+  };
+
+  // Playback. One answer at a time; `run` guards against late callbacks from a cancelled utterance.
+  let cur = null, run = 0;
+  // Some engines drop an utterance spoken in the same tick as cancel(): give them a moment after a cancel.
+  const cancel = () => { if (ok && (ss.speaking || ss.pending)) { ss.cancel(); return true; } return false; };
+  const next = (wait) => wait ? setTimeout(speakAt, 80) : speakAt();
+  const parts = (msg) => {
+    const blocks = [...msg.querySelectorAll(':scope > p, :scope > h3, :scope > ul > li')];
+    const l = langOf(msg.dataset.text || msg.textContent);
+    const q = [];
+    for (const b of blocks) { const t = clean(b.textContent, l); if (/[\p{L}\p{N}]/u.test(t)) for (const s of sentences(t)) q.push({ text: s, block: b }); }
+    return { l, q };
+  };
+  const mark = (b) => { if (!cur) return; for (const x of cur.msg.querySelectorAll('.speaking')) if (x !== b) x.classList.remove('speaking'); if (b) b.classList.add('speaking'); };
+  const speakAt = () => {
+    const my = ++run, c = cur;
+    if (!c || c.paused) return;
+    if (c.i >= c.q.length) { stop(); return; }
+    const item = c.q[c.i], u = new SpeechSynthesisUtterance(item.text), v = pick(c.l);
+    if (v) u.voice = v;
+    u.lang = v ? v.lang : c.l === 'sv' ? 'sv-SE' : 'en-GB';
+    u.rate = pref.rate || 1;
+    u.onstart = () => { if (my === run) mark(item.block); };
+    u.onend = () => { if (my !== run || !cur || cur.paused) return; cur.i++; speakAt(); };
+    u.onerror = (e) => { if (my !== run || !cur || cur.paused || e.error === 'interrupted' || e.error === 'canceled') return; if (e.error === 'not-allowed') { stop(); return; } cur.i++; speakAt(); };
+    mark(item.block);
+    ss.speak(u);
+    if (ss.paused) ss.resume();
+  };
+  const play = (msg) => {
+    if (!ok) return;
+    if (cur && cur.msg === msg) { cur.paused ? resume() : pause(); return; }
+    const wait = stop();
+    const { l, q } = parts(msg);
+    if (!q.length) return;
+    cur = { msg, l, q, i: 0, paused: false };
+    msg.classList.add('reading');
+    next(wait); paint();
+  };
+  const pause = () => { if (!cur || cur.paused) return; cur.paused = true; run++; cancel(); paint(); };
+  const resume = () => { if (!cur || !cur.paused) return; cur.paused = false; run++; next(cancel()); paint(); };
+  const stop = () => {
+    run++;
+    const was = cur, wait = cancel();
+    if (was) { was.msg.classList.remove('reading'); for (const x of was.msg.querySelectorAll('.speaking')) x.classList.remove('speaking'); }
+    cur = null; if (was) paint();
+    return wait;
+  };
+  const setRate = (r) => { pref.rate = r; savePref(); if (cur && !cur.paused) { run++; next(cancel()); } paint(); fillRates(); };
+  const nextRate = () => setRate(RATES[(RATES.indexOf(pref.rate) + 1) % RATES.length] || 1);
+  const rateLabel = () => pref.rate + '×';
+
+  // Buttons under each answer, and a floating player when the answer being read is off screen or on another tab.
+  const actions = (msg, text) => {
+    msg.dataset.text = text;
+    const a = document.createElement('div'); a.className = 'acts';
+    if (ok) a.innerHTML = `<button type="button" class="act ra"></button><button type="button" class="act rate" hidden aria-label="Reading speed"></button><button type="button" class="act stop" hidden aria-label="Stop reading" title="Stop">${ic.stop}</button>`;
+    a.insertAdjacentHTML('beforeend', `<button type="button" class="act cp" aria-label="Copy answer" title="Copy">${ic.copy}<span>Copy</span></button>`);
+    if (ok) {
+      a.querySelector('.ra').addEventListener('click', () => play(msg));
+      a.querySelector('.rate').addEventListener('click', nextRate);
+      a.querySelector('.stop').addEventListener('click', stop);
+    }
+    const cp = a.querySelector('.cp');
+    cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); cp.innerHTML = ic.done + '<span>Copied</span>'; setTimeout(() => { cp.innerHTML = ic.copy + '<span>Copy</span>'; }, 1800); } catch (e) {} });
+    msg.appendChild(a); paintOne(msg);
+  };
+  const paintOne = (msg) => {
+    const a = msg.querySelector(':scope > .acts'); if (!a || !ok) return;
+    const on = cur && cur.msg === msg, b = a.querySelector('.ra');
+    b.classList.toggle('on', !!on); a.classList.toggle('paused', !!(on && cur.paused));
+    b.innerHTML = !on ? ic.speak + '<span>Read aloud</span>' : cur.paused ? ic.play + '<span>Resume</span>' : ic.eq + '<span>Pause</span>';
+    b.setAttribute('aria-label', !on ? 'Read aloud' : cur.paused ? 'Resume reading' : 'Pause reading');
+    a.querySelector('.rate').hidden = a.querySelector('.stop').hidden = !on;
+    a.querySelector('.rate').textContent = rateLabel();
+  };
+  const player = document.getElementById('player');
+  document.body.appendChild(player); // outside the coach tab, so it shows on every tab
+  let seen = true;
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { for (const e of es) if (cur && e.target === cur.msg) seen = e.isIntersecting; paintPlayer(); }) : null;
+  let watched = null;
+  const paintPlayer = () => {
+    const show = cur && !seen;
+    player.hidden = !show;
+    if (!show) return;
+    player.classList.toggle('paused', cur.paused);
+    player.innerHTML = `<span class="lbl" role="button" tabindex="0">${cur.paused ? ic.speak : ic.eq} Coach answer</span><button type="button" class="act" data-a="pp" aria-label="${cur.paused ? 'Resume reading' : 'Pause reading'}">${cur.paused ? ic.play : ic.pause}</button><button type="button" class="act rate" data-a="rate" aria-label="Reading speed">${rateLabel()}</button><button type="button" class="act" data-a="stop" aria-label="Stop reading">${ic.stop}</button>`;
+  };
+  player.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-a], .lbl'); if (!t || !cur) return;
+    const a = t.dataset.a;
+    if (a === 'pp') cur.paused ? resume() : pause(); else if (a === 'rate') nextRate(); else if (a === 'stop') stop();
+    else { const tb = tabs.find((b) => b.dataset.t === 'coach'); if (tb && document.getElementById('coach').hidden) tb.click(); cur.msg.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  });
+  const paint = () => {
+    for (const m of document.querySelectorAll('.msg.ai')) paintOne(m);
+    if (io && (cur ? cur.msg : null) !== watched) { if (watched) io.unobserve(watched); watched = cur ? cur.msg : null; seen = true; if (watched) io.observe(watched); }
+    paintPlayer();
+  };
+  // iPhone loses speech when the app goes to the background: pause so Resume works when he comes back.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') pause(); });
+
+  // Voice settings.
+  const fillSelects = () => {
+    for (const l of ['en', 'sv']) {
+      const sel = document.getElementById('v-' + l); if (!sel) continue;
+      const vs = forLang(l);
+      sel.innerHTML = vs.length ? `<option value="">Automatic (${esc(vs[0].name)})</option>` + vs.map((v) => `<option value="${esc(v.voiceURI)}">${esc(v.name)} · ${esc(v.lang)}${quality(v)}</option>`).join('') : '<option value="">No voice on this device</option>';
+      sel.value = vs.some((v) => v.voiceURI === pref[l]) ? pref[l] : '';
+    }
+  };
+  const fillRates = () => { const g = document.getElementById('v-rate'); g.innerHTML = RATES.map((r) => `<button type="button" aria-pressed="${r === pref.rate}" data-r="${r}">${r}×</button>`).join(''); };
+  if (ok) {
+    loadVoices();
+    if (ss.addEventListener) ss.addEventListener('voiceschanged', loadVoices); else ss.onvoiceschanged = loadVoices;
+    const vb = document.getElementById('voice-btn'); vb.hidden = false;
+    vb.addEventListener('click', () => { const p = document.getElementById('vset'); p.hidden = !p.hidden; vb.setAttribute('aria-expanded', String(!p.hidden)); if (!p.hidden) { loadVoices(); p.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } });
+    for (const l of ['en', 'sv']) document.getElementById('v-' + l).addEventListener('change', (e) => { pref[l] = e.target.value; savePref(); });
+    fillRates();
+    document.getElementById('v-rate').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b) setRate(Number(b.dataset.r)); });
+    const auto = document.getElementById('v-auto'); auto.checked = !!pref.auto;
+    auto.addEventListener('change', () => { pref.auto = auto.checked; savePref(); });
+    const SAMPLE = { en: 'Captain Haaland at home to Hull. He has the best expected goals in the league, so a triple captain this gameweek makes sense.', sv: 'Kapten Haaland hemma mot Hull. Han har bäst förväntade mål i ligan, så trippelkapten den här omgången är vettigt.' };
+    for (const b of document.querySelectorAll('[data-try]')) b.addEventListener('click', () => {
+      stop(); const l = b.dataset.try, u = new SpeechSynthesisUtterance(SAMPLE[l]), v = pick(l);
+      if (v) u.voice = v; u.lang = v ? v.lang : l === 'sv' ? 'sv-SE' : 'en-GB'; u.rate = pref.rate || 1; ss.speak(u);
+    });
+  }
+  // iPhone only lets a page speak after a tap: an empty utterance during the Ask tap unlocks the later auto-read.
+  const unlock = () => { if (ok && pref.auto && !ss.speaking) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; ss.speak(u); } };
+  return { ok, actions, play, stop, unlock, get auto() { return ok && pref.auto; } };
+})();
 const bubble = (role, text, sources) => {
   $('empty').hidden = true;
   const d = document.createElement('div'); d.className = 'msg ' + role;
@@ -662,6 +905,7 @@ const bubble = (role, text, sources) => {
     sources.filter((x) => /^https?:\/\//.test(x.url)).slice(0, 5).forEach((x, i) => { const a = document.createElement('a'); a.href = x.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = x.title || x.url; if (i) s.append(' · '); s.append(a); });
     d.appendChild(s);
   }
+  if (role === 'ai') RA.actions(d, text);
   chat.appendChild(d); return d;
 };
 for (const m of hist) bubble(m.role === 'user' ? 'me' : 'ai', m.content);
@@ -771,7 +1015,7 @@ const ask = async (text) => {
   if (busy || !text) return;
   if (!sample) { bubble('err', 'The coach is still starting. Try again in a moment.'); return; }
   if (!D) { bubble('err', 'Your team data has not loaded yet. Try again in a moment.'); return; }
-  busy = true; send.disabled = true;
+  busy = true; send.disabled = true; RA.stop(); RA.unlock();
   hist.push({ role: 'user', content: text }); save();
   bubble('me', text).scrollIntoView({ block: 'end' }); q.value = '';
   const out = bubble('ai', sample === freeSample ? 'Thinking… (the free coach can take a minute or two)' : 'Thinking…');
@@ -781,8 +1025,9 @@ const ask = async (text) => {
   const web = !$('web-wrap').hidden && $('web').checked;
   try {
     const res = await sample(turns, { cache: false, webSearch: web || undefined, onText: ({ text: t }) => { out.innerHTML = md(t); } });
-    out.remove(); bubble('ai', res.text, res.sources).scrollIntoView({ block: 'nearest' });
+    out.remove(); const ans = bubble('ai', res.text, res.sources); ans.scrollIntoView({ block: 'nearest' });
     hist.push({ role: 'assistant', content: res.text }); save();
+    if (RA.auto) RA.play(ans);
   } catch (e) {
     out.remove();
     const c = e && e.code;
@@ -797,7 +1042,7 @@ const ask = async (text) => {
 $('form').addEventListener('submit', (e) => { e.preventDefault(); ask(q.value); });
 q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(q.value); } });
 for (const c of document.querySelectorAll('.chip')) c.addEventListener('click', () => ask(c.dataset.q));
-$('clear').addEventListener('click', () => { hist = []; save(); for (const m of [...chat.querySelectorAll('.msg')]) m.remove(); $('empty').hidden = false; });
+$('clear').addEventListener('click', () => { RA.stop(); hist = []; save(); for (const m of [...chat.querySelectorAll('.msg')]) m.remove(); $('empty').hidden = false; });
 }
 </script>
 </body>

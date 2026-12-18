@@ -46,6 +46,7 @@ Price signals come from FPL's own Price Change Predictor fields in bootstrap-sta
     checks the Players tab and asks the coach one question (uses one of the 25 free questions).
   - `node tools/check-blocked-db.js`: the dashboard must still load with `playerdb.js` blocked.
   - `node tools/coach-claude-unit.mjs "$PWD/worker/src/index.js"`: the Claude coach route against a fake Anthropic API (free).
+  - `node tools/check-readaloud.js`: the coach's Read aloud with a fake speech engine (free).
   - `node tools/screenshots.js`: phone screenshots of the live site's tabs into `./shots/`.
   - `node tools/devproxy.js`: local server on :8790 with an FPL pass-through (no Worker needed).
 - **Video notes:** add to `site/plan.json` → `videos` with `channel`, `video`, `url`, `when`, `takeaways` (newest first, renumber `order`).

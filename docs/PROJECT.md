@@ -72,21 +72,19 @@ iPhone / browser ── GitHub Pages (site/: index.html, live.js, playerdb.js, c
 
 ## Status (18 Dec 2026)
 - Everything is deployed: Worker version with retries/stale fallback/observability logs, site with Players tab.
-- **Open problem:** on Vladde's device the site shows "Could not load your data (Failed to fetch)". The same site works
-  from other networks (tested in Chromium from the US). The Worker's logs show **no requests at all** from his device, so
-  something blocks `fpl-proxy.vladde-fpl.workers.dev` before Cloudflare: a network/DNS filter, an ad blocker or an
-  in-app browser. "Failed to fetch" is Chromium wording (iPhone Safari says "Load failed"). Waiting for him to open the
-  Worker address directly and say which browser/device. Fix ideas if workers.dev is blocked:
-  1. Host the site on Cloudflare Pages with the proxy as a Pages Function on the same origin (connect the GitHub repo in
-     the Cloudflare dashboard so Cloudflare builds it; uploads from the cloud container fail because the proxy replaces
-     the upload token).
-  2. A custom domain for the Worker (needs a domain in Cloudflare).
+- **Solved (18 Dec): "Failed to fetch" on Vladde's device.** Checked in the Worker logs on 18 Dec: the iPhone (Safari,
+  iOS, through iCloud Private Relay, so it shows up as "Cloudflare London" / "Akamai" in Jönköping, not his ISP) loads the
+  site fine since 11:03 UTC (12:03 Swedish time), and again at 12:00–12:02 UTC: every request answered 200 (entry, history,
+  transfers, picks for him and all rivals, the three leagues, fixtures, price changes, coach engine check). His Mac
+  (Chrome, NAO Vetab in Vetlanda) has loaded it without errors since 17 Dec. No "FPL failed" lines in 24 hours, so the
+  stale fallback was never used; the Worker's replies matched FPL's own API exactly (all 683 players' prices and
+  ownership). Data is at most 2–10 minutes old by design (the Worker cache). If it ever comes back, the fix ideas were
+  Cloudflare Pages + a same-origin Pages Function, or a custom domain for the Worker.
 - Earlier "no data" problems that were fixed: a stale cached `config.js` (now every script loads with `?v=Date.now()`),
   and a content-blocker risk from a file named `stats.js` (renamed `playerdb.js`, loaded separately so the dashboard
   never waits for it).
 
 ## Ideas / backlog
-- Solve the Failed to fetch problem (above), then confirm on the iPhone.
 - Claude engine with the lookup tools (tool-use loop in the Worker or the page).
 - Workers Paid ($5/month) for a stronger free-style model (GLM-5.3 / DeepSeek V4.1) and a bigger allowance.
 - Players tab: tap a player for a detail card (per-gameweek chart, news); compare two players side by side.
